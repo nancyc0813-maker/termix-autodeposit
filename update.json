@@ -1,10 +1,10 @@
 {
- "version": "1.0.11",
- "commit": "bbfd90186135b20a52bda69c6b365711ac0f5643",
+ "version": "1.0.12",
+ "commit": "0f8a4890fa06df4d53fd6c68ac39ebbbf7be037f",
  "critical": true,
  "notes": {
-  "zh": "开新单前先授权手续费额度（还没动钱）；若被币安钱包风控拒绝，立即停止并说明要改的设置，已卡在付手续费的单会马上收回本金",
-  "en": "Fee allowance is approved before any funds move; if Binance Wallet's risk check blocks it, the tool stops right away and explains the setting to change; rounds stuck at paying the fee are recalled immediately"
+  "zh": "检查进行中的委托单时读取全部分页，单子很多的用户也不会漏看",
+  "en": "Reads every page of the job list when checking live jobs, so accounts with many jobs never miss one"
  },
  "files": [
   {
@@ -19,7 +19,7 @@
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "54e2ce226fb0260e93a23468f715a805134ef32200cb11a31a02ed27909eba56",
+   "sha256": "2125d40ae7179d11b8ba1bcf897d76c066e0e0bcb681866ee96155981f79e8aa",
    "size": 8836
   },
   {
@@ -54,8 +54,8 @@
   },
   {
    "path": "app/server.mjs",
-   "sha256": "6a0c356d3c481cbeffb5861baecf712d1c03e18d931a72778b2e39dec2cfbbff",
-   "size": 112255
+   "sha256": "10406e56cd25131ad0410034aa19b068845a852ca2ef88a3a0a2ee83229442e8",
+   "size": 112578
   },
   {
    "path": "app/tg-i18n.mjs",
@@ -413,6 +413,6 @@
    "size": 4539
   }
  ],
- "publishedAt": "2026-11-28T14:20:12.906Z",
- "sig": "9DTlBz9y/VuStv9yTdBLHH0mYHwVb3tXxCfRrLNM7ExWyCwhbiDQ3+QT+xYa+pCmhzPa3B145c3jwosRFs0pBw=="
+ "publishedAt": "2026-11-28T18:38:50.120Z",
+ "sig": "3TumTmn420ea0m32lkL70rhnNbby6o387d0T0fC/e1N/ZXJ+z/gsJyi8fwIXajMheuUeP8ZettkAqXJLzvhHAg=="
 }
