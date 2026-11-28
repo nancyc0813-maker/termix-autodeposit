@@ -21,7 +21,7 @@ import { openApp } from './openapp.mjs';
 import { release as osRelease } from 'node:os';
 import { makeUpdater } from './updater.mjs';
 
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -515,6 +515,17 @@ function fail(s, e) {
 }
 const ok = (s, next, m) => { s.step = next; s.errCount = 0; s.lastErr = ''; s.nextTryAt = 0; if (m) slotLog(s, m); };
 
+// 平台的委托单清单是分页的（每页约 20 笔）：往后多读几页，单子很多的用户也不会漏看进行中的单
+async function allJobs(maxPages = 5) {
+  const out = [];
+  for (let p = 1; p <= maxPages; p++) {
+    const lst = await api('GET', `/api/v1/quant/jobs?page=${p}`);
+    const items = Array.isArray(lst) ? lst : lst?.items ?? lst?.jobs ?? [];
+    out.push(...items);
+    if (!items.length || Array.isArray(lst) || !lst?.totalPages || p >= Number(lst.totalPages)) break;
+  }
+  return out;
+}
 async function getJob(id) { return api('GET', `/api/v1/quant/jobs/${encodeURIComponent(id)}`); }
 async function getOrder(id) { return api('GET', `/api/v1/orders/${encodeURIComponent(id)}`); }
 
@@ -573,8 +584,7 @@ async function stepSlot(s) {
     case 'create': {
       // 当机重启保护：这个任务钱包若已经有委托单，直接沿用，不重复建立
       try {
-        const lst = await api('GET', '/api/v1/quant/jobs');
-        const items = Array.isArray(lst) ? lst : lst?.items ?? lst?.jobs ?? [];
+        const items = await allJobs();
         const ex = items.find((j) => String(j.tradingWalletAddress || '').toLowerCase() === s.address.toLowerCase() && !['REVOKED', 'CANCELLED', 'COMPLETED', 'SETTLED'].includes(j.status));
         const local = readJson(join(DATA, readdirSync(DATA).find((n) => /^\.termix-quant-client\..*\.json$/.test(n)) || 'none'), {});
         if (ex && local?.jobs?.[ex.id]) { s.jobId = ex.id; if (ex.strategyId) s.strategyId = ex.strategyId; return ok(s, 'deliver', `沿用已建立的委托单 ${ex.id}`); }
@@ -1028,8 +1038,7 @@ async function rescanWallets() {
   const busyAddr = new Set(st.slots.filter((s) => !s.principalSwept).map((s) => s.address));
   // 平台上还有效的委托单不当成遗留资金（可能是同一钱包在别处的正常单）
   try {
-    const lst = await api('GET', '/api/v1/quant/jobs');
-    for (const j of (Array.isArray(lst) ? lst : lst?.items ?? lst?.jobs ?? [])) {
+    for (const j of await allJobs()) {
       const a = String(j.tradingWalletAddress || '');
       const live = !['REVOKED', 'CANCELLED', 'COMPLETED', 'SETTLED', 'EXPIRED'].includes(j.status) && !(Date.parse(j.endsAt) + SWEEP_AFTER_END_MS < Date.now());
       if (live && /^0x[0-9a-fA-F]{40}$/.test(a)) busyAddr.add(getAddress(a));
