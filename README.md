@@ -44,11 +44,10 @@
 4. 之后电脑重开机，工具会自己在背景启动；想看控制窗口，点桌面图标即可。
 
 **Mac 用户：**
-1. 下载同一个 ZIP，双击解压，把整个文件夹搬到**个人文件夹**底下（例如 `~/TermiX`）。
+1. 下载同一个 ZIP，在 Finder 里**双击 ZIP 解压**（不要用终端机的 unzip，中文文件名会出错），把整个文件夹搬到**个人文件夹**底下（例如 `~/TermiX`）。
    ⚠️ 不要放在「桌面」「文件」「下载」或 iCloud 里：macOS 的隐私保护会挡住开机自动启动，云盘也可能上传钱包登录资料。
 2. 双击文件夹里的 **Start-TermiX.command**。
    - 第一次 macOS 可能说「无法验证开发者」：到「系统设置 → 隐私与安全性」往下拉，按「仍要打开」；或在文件上按右键 →「打开」→「打开」。
-   - 也可以打开「终端机」输入 `bash ~/TermiX/Start-TermiX.command` 启动（路径换成你放的位置）。
    - 第一次会自动下载运行环境和组件（约 3～5 分钟），装好会自动打开控制窗口，桌面也会出现「TermiX AutoDeposit」图示。
 3. 之后重开机会自动在背景启动；想看控制窗口，双击桌面的「TermiX AutoDeposit」即可。
 
@@ -183,11 +182,10 @@ AI 会用 `runtime\node\node.exe app/cli.mjs status`（或电脑已装的 node�
 4. After a reboot the tool starts by itself in the background; click the desktop icon to open the window.
 
 **Mac users:**
-1. Download the same ZIP, unzip it and move the whole folder into your **home folder** (e.g. `~/TermiX`).
+1. Download the same ZIP, **double-click it in Finder** to unzip (don't use Terminal `unzip` — it breaks on the Chinese file names) and move the whole folder into your **home folder** (e.g. `~/TermiX`).
    ⚠️ Don't keep it in Desktop, Documents, Downloads or iCloud: macOS privacy protection blocks the auto-start at login, and cloud sync may upload your wallet session.
 2. Double-click **Start-TermiX.command** in the folder.
    - If macOS says it can't verify the developer: open System Settings → Privacy & Security, scroll down and click "Open Anyway" (or right-click the file → Open → Open).
-   - Or open Terminal and run `bash ~/TermiX/Start-TermiX.command` (use your own path).
    - The first start downloads the runtime and components (about 3–5 min) and then opens the control window; a "TermiX AutoDeposit" icon appears on the desktop.
 3. After a restart it starts by itself in the background; double-click "TermiX AutoDeposit" on the desktop to open the window.
 

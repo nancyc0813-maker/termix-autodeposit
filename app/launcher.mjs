@@ -172,19 +172,23 @@ if ($env:TX_FIRST -eq '1' -or (Test-Path $b)) { $l = $s.CreateShortcut($b); $l.T
   if (r.status !== 0) log('建立捷径失败：' + (r.stderr || '').slice(-300));
   else if (firstRun) writeFileSync(join(DATA, '.installed'), new Date().toISOString());
 }
-// 3b) Mac：桌面放一个可双击的启动图示（每次覆写，文件夹搬家后自动更新）；
-//     开机自动启动（LaunchAgent）只在第一次建立，或原本就存在时更新路径——使用者自己删掉就不会再被加回来
-if (mac) {
+// 3b) Mac：桌面放一个可双击的启动图示；开机自动启动（LaunchAgent）只在第一次建立，或原本就存在时更新路径——使用者自己删掉就不会再被加回来
+//     开机启动（--boot，由 launchd 在背景执行）时完全不碰「桌面」：桌面受 macOS 隐私保护，背景程序会卡在权限询问
+//     桌面图示只在手动启动、而且第一次或工具文件夹搬家后才写（data/.mac-desktop 记住上次写入的路径）
+if (mac && !boot) {
   try {
     const home = process.env.HOME || '';
     const firstRun = !existsSync(join(DATA, '.installed'));
     const starter = join(ROOT, 'app', 'start-mac.sh');
     const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+    const MARK = join(DATA, '.mac-desktop');
+    let mark = ''; try { mark = readFileSync(MARK, 'utf8').trim(); } catch { /* 第一次 */ }
     const desk = join(home, 'Desktop');
-    if (existsSync(desk)) {
+    if (mark !== starter && existsSync(desk)) {
       let nm = 'TermiX AutoDeposit', i = 1, f;
       for (;;) { f = join(desk, nm + '.command'); if (!existsSync(f) || readFileSync(f, 'utf8').includes(starter)) break; i++; nm = 'TermiX AutoDeposit ' + i; }
       writeFileSync(f, `#!/bin/bash\n# TermiX AutoDeposit 启动图示（由工具自动建立）\nexec /bin/bash ${shq(starter)}\n`, { mode: 0o755 });
+      writeFileSync(MARK, starter);
     }
     const id = createHash('sha256').update(ROOT).digest('hex').slice(0, 10);
     const la = join(home, 'Library', 'LaunchAgents');
@@ -199,7 +203,7 @@ if (mac) {
 <key>ProgramArguments</key><array><string>/bin/bash</string><string>${x(starter)}</string><string>--boot</string></array>
 <key>RunAtLoad</key><true/>
 <key>AbandonProcessGroup</key><true/>
-<key>StandardOutPath</key><string>/dev/null</string><key>StandardErrorPath</key><string>/dev/null</string>
+<key>StandardOutPath</key><string>${x(join(DATA, 'launchd.log'))}</string><key>StandardErrorPath</key><string>${x(join(DATA, 'launchd.log'))}</string>
 </dict></plist>
 `);
     }
