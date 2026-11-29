@@ -5,8 +5,16 @@
 用户也可以不经过你，直接在工具窗口里自己设置、自己按开始。
 
 ## 先决条件
-- 工具要在运行：用户双击桌面「TermiX AutoDeposit」或工具文件夹的 `Start-TermiX.vbs`。
-- 所有命令都在工具文件夹里执行：`runtime\node\node.exe app/cli.mjs <命令>`（工具第一次启动后才会解压出来；也可以用电脑已安装的 node 22.12+），输出都是 JSON。
+- 工具要在运行：用户双击桌面「TermiX AutoDeposit」，或工具文件夹的 `Start-TermiX.vbs`（Windows）／`Start-TermiX.command`（Mac）。
+- 所有命令都在工具文件夹里执行，输出都是 JSON：
+  - Windows：`runtime\node\node.exe app/cli.mjs <命令>`（工具第一次启动后才会解压出来；也可以用电脑已安装的 node 22.12+）
+  - Mac：`runtime/node-mac/bin/node app/cli.mjs <命令>`；如果没有这个文件夹，就用 `data/.node-path` 里记的路径，或电脑已安装的 node 22.12+
+
+## Mac 常见问题（用户用 Mac 时先看这里）
+- **打不开、说「无法验证开发者」或「Apple 无法确认是否含有恶意软件」**：这是 macOS 对所有没有付费签名的免费软件的提示。请用户到「系统设置 → 隐私与安全性」往下拉，在「安全性」按「仍要打开」，再输入电脑密码（只要一次）。**不要**教用户用终端机关闭 Gatekeeper、清除 quarantine 或用 `xattr` 绕过，那是恶意软件常见手法。
+- **解压后少文件、或 unzip 报「disk full」**：请用户在 Finder 里双击 ZIP 解压，不要用终端机 `unzip`（中文文件名会出错）。
+- **重开机后没有自动启动**：多半是工具文件夹放在「桌面／文件／下载／iCloud」。请用户把整个文件夹搬到个人文件夹（例如 `~/TermiX`），再从那里双击 `Start-TermiX.command` 一次。开机启动记录在 `data/launchd.log`。
+- **停用开机自动启动**：`~/Library/LaunchAgents/` 里的 `ai.termix.autodeposit.*.plist`，`launchctl unload` 后删除（先问用户）。
 
 ## 命令
 | 命令 | 作用 |
