@@ -21,7 +21,7 @@ import { openApp } from './openapp.mjs';
 import { release as osRelease } from 'node:os';
 import { makeUpdater } from './updater.mjs';
 
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -67,7 +67,7 @@ const OK_DONE = new Set(['SETTLED', 'COMPLETED', 'ACCEPTED', 'RELEASED']);
 const REFUND_DONE = new Set(['CANCELLED', 'CANCELED', 'REFUNDED', 'EXPIRED', 'CLOSED']);
 const ACCEPTED_LIVE = new Set(['FUNDED', 'IN_PROGRESS', 'DELIVERED', 'IN_DISPUTE']);
 // 受信任的提供者（Nancy 的策略）：优先存入
-const PREFERRED_PROVIDERS = ['cmwxfbukv3j6ypf1kq4be8b0p'];
+const PREFERRED_PROVIDERS = ['cmwxfbukv3j6ypf1kq4be8b0p', 'cmvte1vif9zr4yb01xtvet22e'];
 
 // ── 档案 ────────────────────────────────────────────────────────────────────
 const F = { state: join(DATA, 'state.json'), settings: join(DATA, 'settings.json'), log: join(DATA, 'log.txt') };
@@ -1058,7 +1058,7 @@ async function rescanWallets() {
   save();
 }
 
-function publicNote() { return otherInstance ? `这个币安钱包已经由另一份工具在运行（${otherInstance}），这份不会开新单，只把自己进行中的单收完。请只保留一份：关闭其中一份，并删掉多余的桌面图标` : ownerConflict ? '钱包地址与记录不符，已封锁所有动作' : (!ready() && st.slots.some((x) => !x.principalSwept && x.address)) ? `钱包连接或 TermiX 登录失效：任务钱包里的 ${st.slots.filter((x) => !x.principalSwept && x.address).reduce((a, x) => a + Number(x.alloc || 0), 0)} U 到期仍会自动收回；请到「首次设置」重新连接，才能完成积分结算` : /onedrive|google drive|dropbox|icloud/i.test(ROOT) ? '⚠️ 工具放在会自动同步到云盘的文件夹，密钥可能被上传。请把整个工具文件夹移到 C:\\TermiX 之类的位置' : lastPickNote; }
+function publicNote() { return otherInstance ? `这个币安钱包已经由另一份工具在运行（${otherInstance}），这份不会开新单，只把自己进行中的单收完。请只保留一份：关闭其中一份，并删掉多余的桌面图标` : ownerConflict ? '钱包地址与记录不符，已封锁所有动作' : (!ready() && st.slots.some((x) => !x.principalSwept && x.address)) ? `钱包连接或 TermiX 登录失效：任务钱包里的 ${st.slots.filter((x) => !x.principalSwept && x.address).reduce((a, x) => a + Number(x.alloc || 0), 0)} U 到期仍会自动收回；请到「首次设置」重新连接，才能完成积分结算` : /onedrive|google drive|dropbox|icloud/i.test(ROOT) ? (process.platform === 'darwin' ? '⚠️ 工具放在会自动同步到云盘的文件夹，密钥可能被上传。请把整个工具文件夹移到「应用程序」或用户文件夹下的 TermiX 之类的位置' : '⚠️ 工具放在会自动同步到云盘的文件夹，密钥可能被上传。请把整个工具文件夹移到 C:\\TermiX 之类的位置') : lastPickNote; }
 // ── 反馈问题（使用者亲自按才送；送之前先给使用者看内容）──────────────────
 const reEsc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function mask(x) {
@@ -1313,7 +1313,7 @@ server.listen(PORT, '127.0.0.1', async () => {
   writeFileSync(join(DATA, '.ui-url'), link); writeFileSync(join(DATA, '.ui-token'), TOKEN); writeFileSync(join(DATA, '.ui-token.prev'), TOKEN);
   log(`TermiX 自动存款 v${VERSION} 已启动`);
   try { const ni = (await import('node:os')).networkInterfaces(); log('网卡：' + Object.entries(ni).map(([n, a]) => n + (a.some((x) => !x.internal && x.family === 'IPv4') ? '(v4)' : '')).join(', ')); } catch { /* ignore */ }
-  try { if (process.platform === 'win32' && process.env.ANCHOR_OPEN_UI === '1') openApp(link, DATA); } catch { /* ignore */ }
+  try { if ((process.platform === 'win32' || process.platform === 'darwin') && process.env.ANCHOR_OPEN_UI === '1') openApp(link, DATA); } catch { /* ignore */ }
 });
 server.on('error', async (e) => {
   if (e.code === 'EACCES') process.exit(4);

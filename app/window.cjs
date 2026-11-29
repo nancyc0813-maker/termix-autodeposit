@@ -8,7 +8,8 @@ const fs = require('node:fs');
 const ROOT = path.join(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
 app.setPath('userData', path.join(DATA, 'window'));
-app.setAppUserModelId('TermiX.AutoDeposit.' + Buffer.from(ROOT).toString('hex').slice(-16));
+if (process.platform === 'win32') app.setAppUserModelId('TermiX.AutoDeposit.' + Buffer.from(ROOT).toString('hex').slice(-16));
+if (process.platform === 'darwin') { try { app.setName('AutoDeposit'); } catch { /* ignore */ } }
 
 const pickUrl = (argv) => {
   const a = argv.find((x) => /^http:\/\/127\.0\.0\.1:\d+\//.test(x));
@@ -29,11 +30,13 @@ app.on('second-instance', (_e, argv) => {
 });
 
 if (gotLock) app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
+  // Mac 需要保留「编辑」菜单，复制／粘贴（⌘C／⌘V）才能用；Windows 维持不显示菜单
+  if (process.platform === 'darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+  else Menu.setApplicationMenu(null);
   const url = pickUrl(process.argv);
   win = new BrowserWindow({
     width: 1320, height: 900, minWidth: 980, minHeight: 640,
-    backgroundColor: '#0c0c0e', title: 'AutoDeposit', icon: path.join(__dirname, 'app.ico'),
+    backgroundColor: '#0c0c0e', title: 'AutoDeposit', ...(process.platform === 'darwin' ? {} : { icon: path.join(__dirname, 'app.ico') }),
     autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

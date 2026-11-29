@@ -16,13 +16,22 @@ const LOG = join(DATA, 'launcher.log');
 const log = (m) => { try { appendFileSync(LOG, `[${new Date().toLocaleString('zh-CN', { hour12: false })}] ${m}\n`); } catch { /* ignore */ } };
 const boot = process.argv.includes('--boot');
 const win = process.platform === 'win32';
+const mac = process.platform === 'darwin';
+// Mac：让 npm 等指令找得到工具自带的 Node.js
+if (!win) process.env.PATH = `${dirname(process.execPath)}:${process.env.PATH || '/usr/bin:/bin:/usr/sbin:/sbin'}`;
+// Mac 提示框（osascript），文字用参数传入，不会被特殊字符打断
+const macDialog = (text, wait, giveUp) => {
+  const args = ['-e', 'on run argv', '-e', `display dialog (item 1 of argv) buttons {"OK"} default button 1 with title "TermiX"${giveUp ? ` giving up after ${giveUp}` : ''}`, '-e', 'end run', text];
+  if (wait) spawnSync('osascript', args, { stdio: 'ignore' }); else spawn('osascript', args, { detached: true, stdio: 'ignore' }).unref();
+};
 const hidden = { cwd: ROOT, windowsHide: true, encoding: 'utf8' };
 
 function openUi() {
-  try { const link = readFileSync(join(DATA, '.ui-url'), 'utf8').trim(); if (win && link) openApp(link, DATA); } catch { /* ignore */ }
+  try { const link = readFileSync(join(DATA, '.ui-url'), 'utf8').trim(); if ((win || mac) && link) openApp(link, DATA); } catch { /* ignore */ }
 }
 function msg(text) {
   // 没有黑窗口，所以用消息框告诉使用者（0x40000 = 最上层，不会被其他窗口挡住）
+  if (mac) return macDialog(text, true);
   if (!win) return console.log(text);
   spawnSync('powershell', ['-NoProfile', '-Command', '(New-Object -ComObject WScript.Shell).Popup($env:TX_MSG, 0, "TermiX", 0x40030) | Out-Null'], { ...hidden, env: { ...process.env, TX_MSG: text } });
 }
@@ -52,6 +61,7 @@ let noticed = false;
 const lock = () => {
   if (!locked) { try { writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); } catch { writeFileSync(LOCK, String(process.pid)); } locked = true; }
   // 第一次安装要几分钟：先告诉使用者，免得以为没反应又一直点（消息 20 秒后自动消失，不卡安装）
+  if (!noticed && !boot && mac) { noticed = true; macDialog('正在安装需要的组件（第一次约 2～5 分钟），装好会自动打开窗口。请不要重复点击。\n\nInstalling required components (first time: about 2–5 min). The window opens by itself when done — please do not click again.', false, 20); }
   if (!noticed && !boot && win) { noticed = true; spawn('powershell', ['-NoProfile', '-Command', '(New-Object -ComObject WScript.Shell).Popup($env:TX_MSG, 20, "TermiX", 0x40040) | Out-Null'], { cwd: ROOT, windowsHide: true, detached: true, stdio: 'ignore', env: { ...process.env, TX_MSG: '正在安装需要的组件（第一次约 2～5 分钟），装好会自动打开窗口。请不要重复点击。\n\nInstalling required components (first time: about 2–5 min). The window opens by itself when done — please do not click again.\n\n필요한 구성요소를 설치 중입니다 (처음 약 2~5분). 완료되면 창이 자동으로 열립니다. 다시 클릭하지 마세요.\n\nĐang cài các thành phần cần thiết (lần đầu khoảng 2–5 phút). Xong sẽ tự mở cửa sổ, đừng nhấp lại.\n\n必要なコンポーネントをインストール中です（初回は約2～5分）。完了すると自動でウィンドウが開きます。もう一度クリックしないでください。' } }).unref(); }
 };
 const unlock = () => { if (locked) { try { unlinkSync(LOCK); } catch { /* ignore */ } locked = false; } };
@@ -79,7 +89,7 @@ if (!ensureDeps(false)) fail('解压工具组件失败，请重新下载完整�
 //    登入信息只存在本工具的 data 文件夹。这样同一台电脑可以同时跑好几个工具、各连各的币安钱包，
 //    也不会挤掉使用者自己其他程序（例如其他 AI 代理）登入的币安钱包。
 //    旧版已经在用的电脑维持「共用模式」，不用重新扫码。
-const npm = win ? 'npm.cmd' : 'npm';
+const npm = win ? 'npm.cmd' : (existsSync(join(dirname(process.execPath), 'npm')) ? join(dirname(process.execPath), 'npm') : 'npm');
 const q = (p) => (win ? `"${p}"` : p); // shell:true 时路径有空格／括号要加引号
 const MODE_F = join(DATA, '.baw-mode');
 let mode = '';
@@ -122,7 +132,7 @@ const ELECTRON_VER = '45.5.0';
 const EDIR = join(ROOT, 'electron');
 let eVer = '';
 try { eVer = JSON.parse(readFileSync(join(EDIR, 'node_modules', 'electron', 'package.json'), 'utf8')).version; } catch { /* 未安装 */ }
-const eExe = join(EDIR, 'node_modules', 'electron', 'dist', win ? 'electron.exe' : 'electron');
+const eExe = join(EDIR, 'node_modules', 'electron', 'dist', ...(win ? ['electron.exe'] : mac ? ['Electron.app', 'Contents', 'MacOS', 'Electron'] : ['electron']));
 if (eVer !== ELECTRON_VER || !existsSync(eExe)) {
   // （已装但缺本体时也会进来补下载）
   lock();
@@ -161,6 +171,40 @@ if ($env:TX_FIRST -eq '1' -or (Test-Path $b)) { $l = $s.CreateShortcut($b); $l.T
     { ...hidden, env: { ...process.env, TX_VBS: join(ROOT, 'Start-TermiX.vbs'), TX_ROOT: ROOT, TX_FIRST: firstRun ? '1' : '0' } });
   if (r.status !== 0) log('建立捷径失败：' + (r.stderr || '').slice(-300));
   else if (firstRun) writeFileSync(join(DATA, '.installed'), new Date().toISOString());
+}
+// 3b) Mac：桌面放一个可双击的启动图示（每次覆写，文件夹搬家后自动更新）；
+//     开机自动启动（LaunchAgent）只在第一次建立，或原本就存在时更新路径——使用者自己删掉就不会再被加回来
+if (mac) {
+  try {
+    const home = process.env.HOME || '';
+    const firstRun = !existsSync(join(DATA, '.installed'));
+    const starter = join(ROOT, 'app', 'start-mac.sh');
+    const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+    const desk = join(home, 'Desktop');
+    if (existsSync(desk)) {
+      let nm = 'TermiX AutoDeposit', i = 1, f;
+      for (;;) { f = join(desk, nm + '.command'); if (!existsSync(f) || readFileSync(f, 'utf8').includes(starter)) break; i++; nm = 'TermiX AutoDeposit ' + i; }
+      writeFileSync(f, `#!/bin/bash\n# TermiX AutoDeposit 启动图示（由工具自动建立）\nexec /bin/bash ${shq(starter)}\n`, { mode: 0o755 });
+    }
+    const id = createHash('sha256').update(ROOT).digest('hex').slice(0, 10);
+    const la = join(home, 'Library', 'LaunchAgents');
+    const plist = join(la, `ai.termix.autodeposit.${id}.plist`);
+    const x = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (firstRun || existsSync(plist)) {
+      mkdirSync(la, { recursive: true });
+      writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>ai.termix.autodeposit.${id}</string>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>${x(starter)}</string><string>--boot</string></array>
+<key>RunAtLoad</key><true/>
+<key>AbandonProcessGroup</key><true/>
+<key>StandardOutPath</key><string>/dev/null</string><key>StandardErrorPath</key><string>/dev/null</string>
+</dict></plist>
+`);
+    }
+    if (firstRun) writeFileSync(join(DATA, '.installed'), new Date().toISOString());
+  } catch (e) { log('建立 Mac 启动图示失败：' + e.message); }
 }
 unlock();
 

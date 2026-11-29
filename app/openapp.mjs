@@ -5,7 +5,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const ELECTRON_EXE = join(HERE, '..', 'electron', 'node_modules', 'electron', 'dist', process.platform === 'win32' ? 'AutoDeposit.exe' : 'electron');
+const EDIST = join(HERE, '..', 'electron', 'node_modules', 'electron', 'dist');
+export const ELECTRON_EXE = process.platform === 'win32' ? join(EDIST, 'AutoDeposit.exe') : process.platform === 'darwin' ? join(EDIST, 'Electron.app', 'Contents', 'MacOS', 'Electron') : join(EDIST, 'electron');
 
 export function openApp(link, dataDir) {
   if (!/^http:\/\/127\.0\.0\.1:\d+\//.test(link)) return;
@@ -13,6 +14,15 @@ export function openApp(link, dataDir) {
     if (existsSync(ELECTRON_EXE)) {
       const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; delete env.NODE_OPTIONS;
       spawn(ELECTRON_EXE, [join(HERE, 'window.cjs'), link], { detached: true, stdio: 'ignore', windowsHide: false, env }).unref();
+      return;
+    }
+    if (process.platform === 'darwin') {
+      // Mac：没有控制窗口组件时，用 Chrome 的 App 窗口；没有 Chrome 就用默认浏览器
+      if (existsSync('/Applications/Google Chrome.app')) {
+        const prof = join(dataDir, 'app-window');
+        mkdirSync(prof, { recursive: true });
+        spawn('open', ['-na', 'Google Chrome', '--args', `--app=${link}`, `--user-data-dir=${prof}`, '--window-size=1320,900', '--no-first-run', '--no-default-browser-check', '--disable-sync'], { detached: true, stdio: 'ignore' }).unref();
+      } else spawn('open', [link], { detached: true, stdio: 'ignore' }).unref();
       return;
     }
     if (process.platform !== 'win32') return;

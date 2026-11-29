@@ -11,7 +11,7 @@ const out = (o, code = 0) => { console.log(JSON.stringify(o, null, 2)); process.
 let url = '';
 try { url = readFileSync(join(DATA, '.ui-url'), 'utf8').trim(); } catch { /* 没在跑 */ }
 const m = url.match(/^(http:\/\/127\.0\.0\.1:\d+)\/#t=([0-9a-f]{48})$/);
-if (!m) out({ ok: false, error: '工具没有在运行。请先双击桌面的「TermiX AutoDeposit」（或工具文件夹里的 Start-TermiX.vbs）启动。' }, 1);
+if (!m) out({ ok: false, error: '工具没有在运行。请先双击桌面的「TermiX AutoDeposit」（或工具文件夹里的 Start-TermiX.vbs；Mac 是 Start-TermiX.command）启动。' }, 1);
 const [, BASE, TOKEN] = m;
 const args = process.argv.slice(2);
 const cmd = args[0] || 'status';

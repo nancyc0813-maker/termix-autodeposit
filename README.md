@@ -18,7 +18,7 @@
 
 ## 二、准备
 
-1. **一台 Windows 10/11 电脑**（不用另外安装任何软件，运行环境已经内附在工具包里）。
+1. **一台 Windows 10/11 电脑，或 Mac（macOS 12 以上，Apple 芯片或 Intel 都可以）**（不用另外安装任何软件；Windows 的运行环境已内附在工具包里，Mac 第一次启动会自动下载）。
 2. **币安 App 里的 AI 钱包（Agentic Wallet）**，并开启「开发者模式」：
    币安 App → 钱包 → Agentic Wallet → 设置 → 开发者模式。
 3. AI 钱包里放：
@@ -42,6 +42,15 @@
    - Windows 可能跳出「安全警告／未知的发行者（Unknown Publisher）」：这是 Windows 对所有网络下载的脚本都会显示的提示，按「**打开**」即可。
    - 第一次会自动安装需要的组件（约 100MB，2～5 分钟），装好会自动打开控制窗口，桌面也会出现「TermiX AutoDeposit」图标。安装期间请不要重复点。
 4. 之后电脑重开机，工具会自己在背景启动；想看控制窗口，点桌面图标即可。
+
+**Mac 用户：**
+1. 下载同一个 ZIP，双击解压，把整个文件夹搬到**个人文件夹**底下（例如 `~/TermiX`）。
+   ⚠️ 不要放在「桌面」「文件」「下载」或 iCloud 里：macOS 的隐私保护会挡住开机自动启动，云盘也可能上传钱包登录资料。
+2. 双击文件夹里的 **Start-TermiX.command**。
+   - 第一次 macOS 可能说「无法验证开发者」：到「系统设置 → 隐私与安全性」往下拉，按「仍要打开」；或在文件上按右键 →「打开」→「打开」。
+   - 也可以打开「终端机」输入 `bash ~/TermiX/Start-TermiX.command` 启动（路径换成你放的位置）。
+   - 第一次会自动下载运行环境和组件（约 3～5 分钟），装好会自动打开控制窗口，桌面也会出现「TermiX AutoDeposit」图示。
+3. 之后重开机会自动在背景启动；想看控制窗口，双击桌面的「TermiX AutoDeposit」即可。
 
 ---
 
@@ -156,7 +165,7 @@ AI 会用 `runtime\node\node.exe app/cli.mjs status`（或电脑已装的 node�
 > Free, open source, runs on your own computer.
 
 ## 1. Before you start
-1. **A Windows 10/11 PC.** Nothing else to install — the runtime (Node.js) is bundled in the package.
+1. **A Windows 10/11 PC, or a Mac (macOS 12+, Apple silicon or Intel).** Nothing else to install — Windows has the runtime (Node.js) bundled; on a Mac it downloads automatically on first start.
 2. **Binance App → Wallet → Agentic Wallet**, with **Developer Mode** turned on (Agentic Wallet → Settings → Developer Mode).
 3. In the AI wallet: the **USDC (BSC)** you want to deposit (at least 10U per round) plus **at least 0.008 BNB** for gas: each round sends 0.004 BNB to the task wallet, actually uses about 0.002, and returns the rest; 0.004 stays in your wallet. The tool also keeps about 0.2U USDC for fees (20U in the wallet → 19U deposited).
 
@@ -172,6 +181,15 @@ AI 会用 `runtime\node\node.exe app/cli.mjs status`（或电脑已装的 node�
    - If Windows shows a **Security Warning / Unknown Publisher**, click **Open**. Windows shows this for every script downloaded from the internet.
    - The first run installs components (~100 MB, 2–5 min), then the control window opens and a **TermiX AutoDeposit** desktop icon appears. Don't click again while it installs.
 4. After a reboot the tool starts by itself in the background; click the desktop icon to open the window.
+
+**Mac users:**
+1. Download the same ZIP, unzip it and move the whole folder into your **home folder** (e.g. `~/TermiX`).
+   ⚠️ Don't keep it in Desktop, Documents, Downloads or iCloud: macOS privacy protection blocks the auto-start at login, and cloud sync may upload your wallet session.
+2. Double-click **Start-TermiX.command** in the folder.
+   - If macOS says it can't verify the developer: open System Settings → Privacy & Security, scroll down and click "Open Anyway" (or right-click the file → Open → Open).
+   - Or open Terminal and run `bash ~/TermiX/Start-TermiX.command` (use your own path).
+   - The first start downloads the runtime and components (about 3–5 min) and then opens the control window; a "TermiX AutoDeposit" icon appears on the desktop.
+3. After a restart it starts by itself in the background; double-click "TermiX AutoDeposit" on the desktop to open the window.
 
 ## 3. First-time setup (about 3 minutes, the window guides you)
 1. **Connect wallet** — scan the QR code with the Binance App, check the pairing code matches, confirm.
