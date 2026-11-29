@@ -1,10 +1,10 @@
 {
- "version": "1.0.13",
- "commit": "8d39fb8e4a0d521b8cf15593528d85c60909b273",
+ "version": "1.0.14",
+ "commit": "ffbbd1889ce2b577f2f11df3e4dab834d88dab2b",
  "critical": true,
  "notes": {
-  "zh": "新增 Mac 版（macOS 12 以上，双击 Start-TermiX.command）；认得作者新的 G 系列策略（通过审核后自动出现）；控制窗口在工具停止后会自动关闭",
-  "en": "Mac support (macOS 12+, double-click Start-TermiX.command); recognises the author's new G strategies (they appear once approved); the control window closes itself after the tool stops"
+  "zh": "修正：控制视窗开久了记忆体越吃越多（8 小时可到 1GB，电脑变吵变慢）。视窗看不到时不再刷新，画面超过 400MB 会自动重新载入（不用重新登入，存款照常）",
+  "en": "Fix: the control window used more and more memory over time (up to 1GB after 8 hours). It no longer refreshes while hidden and reloads itself above 400MB (no re-login; deposits keep running)"
  },
  "files": [
   {
@@ -19,7 +19,7 @@
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "9f47347a423dff280eb26d12e2a84a3e45e884d9a7bb40bdf9ecd7c0662500bd",
+   "sha256": "300e2ff07bd4a8cabf9aafc2ea7e928434e9ffe1215815158ab3be644670a98b",
    "size": 9006
   },
   {
@@ -54,7 +54,7 @@
   },
   {
    "path": "app/server.mjs",
-   "sha256": "cddd7c5d72ae86e7616bb38bfa5980ebe256d056e54c1fdbf484867af9935540",
+   "sha256": "68c01ff6979d18557da32f8fd47bc63c053e46be751c86abf0b7d5819b9b4c3b",
    "size": 112861
   },
   {
@@ -69,8 +69,8 @@
   },
   {
    "path": "app/ui.html",
-   "sha256": "0a4980f5da3379aba47337792ae728e295a22601091e229f45cc2721199fd1a4",
-   "size": 266098
+   "sha256": "6df1350e3e15e90b7550937e3f2ed795edfc477bafa0c522deceaeae9a311eab",
+   "size": 266301
   },
   {
    "path": "app/updater.mjs",
@@ -79,8 +79,8 @@
   },
   {
    "path": "app/window.cjs",
-   "sha256": "0ac5a7cb1942d0aef87b111dae7490ccce6f41358dc607a81c3787197f876b60",
-   "size": 3668
+   "sha256": "b0ca5b33a1e5491ed50a32876ad20a7949633b47b4653e9232e4c007051bef70",
+   "size": 4345
   },
   {
    "path": "client-deps.tgz",
@@ -418,6 +418,6 @@
    "size": 5861
   }
  ],
- "publishedAt": "2026-11-29T08:36:52.906Z",
- "sig": "lsVBYgyCvDtVlM7Ew+0n4yMdDtQR8Zbz96uSypyu8cRSIp6AZ7gBgxnBC2nE+dCqQozywR4BZpVTTwQO4v2rAw=="
+ "publishedAt": "2026-11-29T18:53:19.567Z",
+ "sig": "4MpAhUjeogKXzyuYtdD0jUrY6NGOEeta65zyzYy4xOAGQXfZhNjiIXr9zIablz0+VtN1DpkC3dfJChnTFbG8Cg=="
 }
