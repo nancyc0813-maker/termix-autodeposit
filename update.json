@@ -1,10 +1,10 @@
 {
- "version": "1.0.12",
- "commit": "0f8a4890fa06df4d53fd6c68ac39ebbbf7be037f",
+ "version": "1.0.13",
+ "commit": "8d39fb8e4a0d521b8cf15593528d85c60909b273",
  "critical": true,
  "notes": {
-  "zh": "检查进行中的委托单时读取全部分页，单子很多的用户也不会漏看",
-  "en": "Reads every page of the job list when checking live jobs, so accounts with many jobs never miss one"
+  "zh": "新增 Mac 版（macOS 12 以上，双击 Start-TermiX.command）；认得作者新的 G 系列策略（通过审核后自动出现）；控制窗口在工具停止后会自动关闭",
+  "en": "Mac support (macOS 12+, double-click Start-TermiX.command); recognises the author's new G strategies (they appear once approved); the control window closes itself after the tool stops"
  },
  "files": [
   {
@@ -14,13 +14,13 @@
   },
   {
    "path": "README.md",
-   "sha256": "58fdebb85ddcd7f2d230cef5c8dff85baadd98e01ee6e5b6d61214fc4a1028e4",
-   "size": 15757
+   "sha256": "c4e4e125975f0865356c522afdcd1f0d01b6001c0f54b3360a2ddb4b41440789",
+   "size": 17791
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "2125d40ae7179d11b8ba1bcf897d76c066e0e0bcb681866ee96155981f79e8aa",
-   "size": 8836
+   "sha256": "9f47347a423dff280eb26d12e2a84a3e45e884d9a7bb40bdf9ecd7c0662500bd",
+   "size": 9006
   },
   {
    "path": "Start-TermiX.vbs",
@@ -39,23 +39,28 @@
   },
   {
    "path": "app/cli.mjs",
-   "sha256": "5da818707365c4c091c7aa4689dafcd0103b94f4050e964a3f3e4b959191607b",
-   "size": 9584
+   "sha256": "e2cbcc660fb48bea3ddf616e90ef4578c8bcaed65a1f77dd6b203cfc49f2e356",
+   "size": 9615
   },
   {
    "path": "app/launcher.mjs",
-   "sha256": "2990d921f67d615baa5e02a50b7d1010ac55b3786c0261d93f021096f498b863",
-   "size": 18894
+   "sha256": "4cacc6297410cdb7da588e93dbf78d612187ca4d468d0f03980b84ed2e206a53",
+   "size": 22655
   },
   {
    "path": "app/openapp.mjs",
-   "sha256": "fcdc255b063ec2de81191fab5185d37f9e2e2b55c79f1cfe47705ec2a4772a81",
-   "size": 1811
+   "sha256": "4d94b13a3574b9e57baf55a420ed61cdb14df2bd1197b93a8629085d9ea40141",
+   "size": 2592
   },
   {
    "path": "app/server.mjs",
-   "sha256": "10406e56cd25131ad0410034aa19b068845a852ca2ef88a3a0a2ee83229442e8",
-   "size": 112578
+   "sha256": "cddd7c5d72ae86e7616bb38bfa5980ebe256d056e54c1fdbf484867af9935540",
+   "size": 112861
+  },
+  {
+   "path": "app/start-mac.sh",
+   "sha256": "92a5e44fd0336dbe2dbbcd9c429e70e746bc5b2abe4545ef685b5a1b691a4a7c",
+   "size": 3626
   },
   {
    "path": "app/tg-i18n.mjs",
@@ -74,8 +79,8 @@
   },
   {
    "path": "app/window.cjs",
-   "sha256": "ed50ef304210d101013e0af33148451402dda4af75ba6f55e8567e2faaf74297",
-   "size": 2455
+   "sha256": "0ac5a7cb1942d0aef87b111dae7490ccce6f41358dc607a81c3787197f876b60",
+   "size": 3668
   },
   {
    "path": "client-deps.tgz",
@@ -404,15 +409,15 @@
   },
   {
    "path": "使用说明.txt",
-   "sha256": "9beb838cfece12eead1648655cd9fe3497e84577ee23a7ce8d5553176ab0d3ab",
-   "size": 10725
+   "sha256": "8f4b33f7a905307db2e2910b9618c6d8a5e5da859f9c7597e11d15ecdff81636",
+   "size": 11831
   },
   {
    "path": "给AI的使用说明.md",
-   "sha256": "a1b6040e2161c98a06deae19d3ef15fa37b2059b6fc2b75523cba47311ec968d",
-   "size": 4539
+   "sha256": "9692a9aa7907902ce9f871abeac851c463ccf262bafc084b470ca843de5d3a61",
+   "size": 5861
   }
  ],
- "publishedAt": "2026-11-28T18:38:50.120Z",
- "sig": "3TumTmn420ea0m32lkL70rhnNbby6o387d0T0fC/e1N/ZXJ+z/gsJyi8fwIXajMheuUeP8ZettkAqXJLzvhHAg=="
+ "publishedAt": "2026-11-29T08:36:52.906Z",
+ "sig": "lsVBYgyCvDtVlM7Ew+0n4yMdDtQR8Zbz96uSypyu8cRSIp6AZ7gBgxnBC2nE+dCqQozywR4BZpVTTwQO4v2rAw=="
 }
