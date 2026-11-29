@@ -1025,7 +1025,7 @@ $('bCopyInv').onclick=async()=>{try{await navigator.clipboard.writeText($('invMi
 $('addrChip').onclick=async()=>{if(!S||!S.owner)return;try{await navigator.clipboard.writeText(S.owner);toast('已复制钱包地址')}catch(e){}};
 document.fonts&&document.fonts.ready.then(()=>{segThumb($('segMode'));segThumb($('tabs'))});
 setLang(LANG);i18nObs.observe(document.body,{childList:true,subtree:true,characterData:true});
-load();setInterval(load,3000);
+load();setInterval(()=>{if(!document.hidden)load()},3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});/* 视窗最小化／看不到时不刷新画面（省记忆体），回到前面立刻刷新 */
 </script>
 </body>
 </html>

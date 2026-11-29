@@ -59,6 +59,18 @@ if (gotLock) app.whenReady().then(() => {
     };
     setInterval(ping, 15_000).unref?.();
   }
+  // 记忆体保护：控制视窗开久了画面会越吃越多（实测 8 小时多到 1GB）。每 5 分钟看一次，画面超过 400MB 就重新载入
+  // （刚打开约 170MB；重新载入不用重新登入、资料不变；引擎不受影响，存款照常进行）
+  const MEM_LIMIT_KB = 400 * 1024;
+  setInterval(() => {
+    try {
+      if (!win || win.isDestroyed()) return;
+      const pid = win.webContents.getOSProcessId();
+      const m = app.getAppMetrics().find((x) => x.pid === pid);
+      const kb = m && m.memory && m.memory.workingSetSize;
+      if (kb > MEM_LIMIT_KB) win.webContents.reload();
+    } catch { /* ignore */ }
+  }, 5 * 60_000).unref?.();
   if (url) win.loadURL(url); else win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="background:#0c0c0e;color:#aaa;font:14px sans-serif;padding:40px">工具尚未启动，请点桌面图标重新打开。</body>'));
 });
 app.on('window-all-closed', () => app.quit());
