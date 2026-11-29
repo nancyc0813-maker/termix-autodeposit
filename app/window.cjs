@@ -46,6 +46,19 @@ if (gotLock) app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e, u) => { if (!local(u)) { e.preventDefault(); if (/^https:\/\//.test(u)) shell.openExternal(u); } });
   // 页面要求关闭视窗（例如按「关闭工具」后）
   win.webContents.on('console-message', (e, _lvl, m2) => { const msg = (e && typeof e.message === 'string') ? e.message : m2; if (msg === '__AUTODEPOSIT_CLOSE__') win.close(); });
+  // 工具引擎被关掉（或停止）后，窗口不要留着一个连不上的页面：连续 3 分钟连不到本机控制页面就自动关闭
+  // （引擎更新／重启只要几秒，不会被误关）
+  if (url) {
+    const http = require('node:http');
+    let fails = 0;
+    const ping = () => {
+      const u = new URL(pickUrl([]) || url); // 引擎换了连接埠时，跟着读最新的地址
+      const req = http.get({ host: '127.0.0.1', port: u.port, path: '/', timeout: 5000 }, (res) => { res.resume(); fails = 0; });
+      req.on('timeout', () => req.destroy(new Error('timeout')));
+      req.on('error', () => { fails++; if (fails >= 12 && win && !win.isDestroyed()) win.close(); });
+    };
+    setInterval(ping, 15_000).unref?.();
+  }
   if (url) win.loadURL(url); else win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="background:#0c0c0e;color:#aaa;font:14px sans-serif;padding:40px">工具尚未启动，请点桌面图标重新打开。</body>'));
 });
 app.on('window-all-closed', () => app.quit());
