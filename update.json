@@ -1,10 +1,10 @@
 {
- "version": "1.0.14",
- "commit": "ffbbd1889ce2b577f2f11df3e4dab834d88dab2b",
+ "version": "1.0.15",
+ "commit": "6b6b40bbd115efa20b199daea06d39093117d17a",
  "critical": true,
  "notes": {
-  "zh": "修正：控制视窗开久了记忆体越吃越多（8 小时可到 1GB，电脑变吵变慢）。视窗看不到时不再刷新，画面超过 400MB 会自动重新载入（不用重新登入，存款照常）",
-  "en": "Fix: the control window used more and more memory over time (up to 1GB after 8 hours). It no longer refreshes while hidden and reloads itself above 400MB (no re-login; deposits keep running)"
+  "zh": "自动挑策略改成「尽量把一个策略塞满」：先存进空位刚好放得下你这一轮金额的策略，全空的策略留给资金多的人；都放不下才挑空位最大的",
+  "en": "Auto pick now fills partly-filled strategies first: it chooses the strategy whose free space just fits your round, leaving empty strategies for larger deposits; if none fits, it picks the one with the most space"
  },
  "files": [
   {
@@ -19,7 +19,7 @@
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "300e2ff07bd4a8cabf9aafc2ea7e928434e9ffe1215815158ab3be644670a98b",
+   "sha256": "bfbe719348772dd538138caa46e2cd21159de83775406b1daa48a3db4a794fea",
    "size": 9006
   },
   {
@@ -54,8 +54,8 @@
   },
   {
    "path": "app/server.mjs",
-   "sha256": "68c01ff6979d18557da32f8fd47bc63c053e46be751c86abf0b7d5819b9b4c3b",
-   "size": 112861
+   "sha256": "ddb15aeb11b895894375609a59e91f4cceb8008feab2ecc189b8a9578f90e8ad",
+   "size": 113774
   },
   {
    "path": "app/start-mac.sh",
@@ -418,6 +418,6 @@
    "size": 5861
   }
  ],
- "publishedAt": "2026-11-29T18:53:19.567Z",
- "sig": "4MpAhUjeogKXzyuYtdD0jUrY6NGOEeta65zyzYy4xOAGQXfZhNjiIXr9zIablz0+VtN1DpkC3dfJChnTFbG8Cg=="
+ "publishedAt": "2026-11-30T14:37:55.938Z",
+ "sig": "c+xbNpF+xNZpuy2oBHgQRdcAEE7L8Q9EJWM40Y3AeKHEDqVPH4tuwvsL8qnO+o+EjNf1zQy5n83qoWnh/xAAAA=="
 }
