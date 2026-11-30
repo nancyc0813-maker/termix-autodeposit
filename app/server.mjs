@@ -21,7 +21,7 @@ import { openApp } from './openapp.mjs';
 import { release as osRelease } from 'node:os';
 import { makeUpdater } from './updater.mjs';
 
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -763,7 +763,7 @@ async function stepSlot(s) {
       const rd = (t) => pc.readContract({ address: t, abi: ERC20, functionName: 'balanceOf', args: [s.address], blockNumber: bn });
       const [u, b, v1, v2, w1] = await Promise.all([rd(A.USDC), pc.getBalance({ address: s.address, blockNumber: bn }), rd(A.VUSDC), rd(A.VBTC), rd(A.WBNB)]);
       if (u < 10n ** 16n && v1 < 10n ** 6n && v2 < 10n ** 4n && w1 < 10n ** 13n) {
-        s.principalSwept = true;
+        s.principalSwept = true; st.lastSweepAt = Date.now(); // 收回后等 REST_AFTER_SWEEP_MS 才开下一单
         // Venus 赎回不了时，工具会把 vUSDC 本身转回你的钱包：明确告诉用户要自己去 Venus 赎回
         if (s.vSentToOwner) { slotLog(s, `⚠️ Venus 暂时无法赎回，已把 ${s.vSentToOwner} 直接转回你的币安钱包`); await notify(`${Number(s.alloc) > 0 ? '一笔 ' + s.alloc + 'U' : '补收的零钱'}：Venus 暂时无法赎回，工具已把 ${s.vSentToOwner}（Venus 存款凭证）直接转回你的币安钱包，钱没有少。请到 Venus 把它赎回成 USDC，下一轮才有 USDC 可以存。`); }
         if (!s.onchainRevoked) slotLog(s, '⚠️ 链上授权撤销未完成（本金已收回；授权本来就动不到本金，到期自动失效）');
@@ -939,9 +939,14 @@ async function ensureFeeAllowance(needU) {
   feeAuth = { state: '', at: Date.now() }; return 'wait';
 }
 const feeAuthNote = (r) => r === 'blocked' ? RISK_MSG : r === 'app' ? '第一次使用：请打开币安 App 确认「手续费授权」（只要一次），确认后会自动开始存款' : '正在授权手续费额度，稍后自动开始';
+// 11/30 Nancy：每次收回本金后休息 20 分钟才存下一单（让出空位给别人）；「同时存入」总额最多 10000U，超过 1000U 自动拆成好几单（每单最多 1000U），
+// 已经有单在跑时，剩下不到 100U 的零头先不开新单，等下一单收回再一起存
+const REST_AFTER_SWEEP_MS = 20 * 60_000, MAX_TOTAL_U = 10000, MAX_PER_ORDER_U = 1000, MIN_EXTRA_ORDER_U = 100, MAX_LIVE_ORDERS = 10;
+function resting() { const left = (st.lastSweepAt || 0) + REST_AFTER_SWEEP_MS - Date.now(); if (left <= 0) return false; lastPickNote = `本金刚收回，${Math.ceil(left / 60_000)} 分钟后再存下一单（休息 20 分钟，让出空位）`; return true; }
 async function maybeNewSlot() {
   if (Date.now() - lastNewSlot < 60_000) return;
   if (planOn()) return maybeNewPlanSlot();
+  if (resting()) return;
   const maxR = Math.min(150, Math.floor(Number(settings.maxRounds) || 0));
   if (maxR > 0 && doneRounds() >= maxR) {
     if (!st.slots.some((x) => !x.principalSwept && x.step !== 'paused')) { st.running = false; save(); log(`已跑完设置的 ${maxR} 轮，自动停止开新单`); await notify(`已跑完设置的 ${maxR} 轮，自动停止。要继续请在控制页面按「开始」。`); }
@@ -950,23 +955,29 @@ async function maybeNewSlot() {
   if (maxR > 0 && st.slots.some((s) => s.step !== 'paused')) return; // 设了轮数：上一轮完全结算后才开下一轮，绝不超跑
   if (st.slots.some((s) => PRE.includes(s.step))) return; // 一次只准备一笔，避免并发动钱
   const live = st.slots.filter((s) => !s.principalSwept && s.step !== 'paused');
-  if (live.length >= 1) return; // 一次只跑一笔：最单纯、最好查
+  if (maxR > 0 && live.length >= 1) return; // 设了单数：一次只跑一单
+  if (live.length >= MAX_LIVE_ORDERS) return;
+  const target = Math.min(MAX_TOTAL_U, Math.max(10, Math.floor(Number(settings.maxPerRoundU) || 20))); // 设置里的「同时存入」总额
+  const working = live.reduce((a, x) => a + (Number(x.alloc) || 0), 0);
+  if (live.length && target - working < MIN_EXTRA_ORDER_U) return; // 已经存到设定的总额（零头不到 100U 不另开）
   if (st.slots.some((s) => s.step === 'paused')) return; // 有暂停的单先处理
   const dm = env0.devMode;
   if (dm?.expiresAt && Date.parse(dm.expiresAt) - Date.now() < 7 * 3600_000) { lastPickNote = '开发者模式 7 小时内会到期，先不开新单：请到币安 App 延长开发者模式'; return; }
   const [ou, ob] = await Promise.all([bal(A.USDC, OWNER), bnb(OWNER)]);
   if (ob < parseUnits(GAS_BNB, 18) + parseUnits(KEEP_BNB, 18)) { lastPickNote = `币安钱包 BNB 不足，至少要 ${Number(GAS_BNB) + Number(KEEP_BNB)} BNB 才会开新单`; return; }
   let avail = Math.floor(U(ou) - FEE_RESERVE_USDC);
-  avail = Math.min(avail, Math.min(1000, Math.max(10, Math.floor(Number(settings.maxPerRoundU) || 20)))); // 一定有上限，不会默认把整个钱包存进去
+  const walletU = avail;
+  avail = Math.min(avail, target - working, maxR > 0 ? Math.min(MAX_PER_ORDER_U, target) : MAX_PER_ORDER_U); // 一定有上限，不会默认把整个钱包存进去；每单最多 1000U
   let quotaLow = false;
   if (dm?.dailyLimit && dm.quotaUsed != null) { const q = Math.floor(Number(dm.dailyLimit) - Number(dm.quotaUsed)); if (q < avail) { avail = q; quotaLow = true; } }
+  if (live.length && avail < MIN_EXTRA_ORDER_U) { lastPickNote = `已经有单在跑，可再存的金额不到 ${MIN_EXTRA_ORDER_U}U，等下一单收回再一起存`; return; }
   if (avail < 10) { lastPickNote = quotaLow ? '开发者模式今天的额度剩不到 10U，明天会自动继续（也可到币安 App 调高每日额度）' : '币安钱包可用 USDC 不足 10'; return; }
-  const cands = await pickStrategies();
+  const cands = (await pickStrategies()).filter((x) => !live.some((l) => l.strategyId === x.s.id)); // 同一个策略不同时存两单
   const c = bestFit(cands, avail);
   if (!c) { lastPickNote = '目前没有已上架且有空位的策略（策略要先通过官方审核），会自动再找'; return; }
   const alloc = Math.min(c.avail, avail);
   { const fa = await ensureFeeAllowance(feeCap(alloc, c.s.mgmtFeeBps, TERM_DAYS)); if (fa !== 'ok') { lastPickNote = feeAuthNote(fa); return; } }
-  lastPickNote = '';
+  lastPickNote = (Number(settings.maxPerRoundU) || 20) <= 20 && walletU >= 100 ? '目前每次只存 20U（预设值），钱包里还有更多 USDC：想多存请到「设置」调高「同时存入」金额' : '';
   lastNewSlot = Date.now();
   const s = { id: randomBytes(3).toString('hex'), createdAt: Date.now(), strategyId: c.s.id, strategyName: c.s.name, provider: c.s.agentHandle, label: c.c.label, feeBps: c.s.mgmtFeeBps, venueAllow: c.s.venueAllowlist, alloc, step: 'allocate', log: [] };
   slotLog(s, `新一轮：${alloc} U → ${c.s.name}（${c.c.label}）`);
@@ -990,6 +1001,7 @@ async function maybeNewPlanSlot() {
     return;
   }
   if (st.slots.some((s) => PRE.includes(s.step))) return; // 一次只准备一笔
+  if (resting()) return;
   if (st.slots.some((s) => s.step === 'paused')) return; // 有暂停的单先处理
   const dm = env0.devMode;
   const devLeft = dm?.expiresAt ? Date.parse(dm.expiresAt) - Date.now() : Infinity;
@@ -1194,7 +1206,7 @@ const server = http.createServer(async (rq, rs) => {
         if (b.maxRounds !== undefined) n.maxRounds = Math.max(0, Math.min(150, Math.floor(Number(b.maxRounds) || 0)));
         if (b.autoUpdate !== undefined) n.autoUpdate = !!b.autoUpdate;
         if (b.lang !== undefined && ['zh', 'en', 'ko', 'vi', 'ja'].includes(b.lang)) n.lang = b.lang;
-        if (b.maxPerRoundU !== undefined) n.maxPerRoundU = Math.max(10, Math.min(1000, Math.floor(Number(b.maxPerRoundU) || 20)));
+        if (b.maxPerRoundU !== undefined) n.maxPerRoundU = Math.max(10, Math.min(MAX_TOTAL_U, Math.floor(Number(b.maxPerRoundU) || 20)));
         let bad = '';
         if (b.tgToken !== undefined && b.tgToken !== '已设置') { if (b.tgToken === '') n.tgToken = ''; else if (/^\d{5,12}:[A-Za-z0-9_-]{30,50}$/.test(b.tgToken)) n.tgToken = b.tgToken; else bad = 'Bot Token 格式不对，没有保存'; }
         if (b.tgChatId !== undefined) { if (b.tgChatId === '') n.tgChatId = ''; else if (/^-?\d{3,20}$/.test(String(b.tgChatId))) n.tgChatId = String(b.tgChatId); else bad = bad || 'Chat ID 格式不对，没有保存'; }
