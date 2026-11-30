@@ -21,7 +21,7 @@ import { openApp } from './openapp.mjs';
 import { release as osRelease } from 'node:os';
 import { makeUpdater } from './updater.mjs';
 
-const VERSION = '1.0.14';
+const VERSION = '1.0.15';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -448,6 +448,19 @@ async function eligibleStrategies(fresh = false) {
     .filter((x) => x.c.ok)
     .map((x) => ({ id: x.s.id, name: x.s.name, kind: x.c.label, hold: !x.c.venusUsdc, feeBps: Number(x.s.mgmtFeeBps), avail: x.avail, cap: Math.floor(Number(x.s.capacityU) || 0), min: Math.max(10, Number(x.s.minAllocationU) || 10), terms: (x.s.termDaysOptions || []).map(Number).filter((t) => t > 0 && t <= MAX_TERM_DAYS).sort((a, b) => a - b), cooldown: cooldown[x.s.id] > Date.now() }));
 }
+// 挑策略（11/30 Nancy）：尽量把一个策略塞满，空的策略留给资金多的人。
+// 先在「空位放得下这一轮金额」的策略里挑剩余空位最小的；都放不下就挑空位最大的（尽量多存）。
+// 优先顺序不变：先看是不是指定的策略方，同条件再看 Venus 生息、手续费低。
+function bestFit(cands, amount) {
+  const minOf = (x) => Math.max(10, Number(x.s.minAllocationU) || 10);
+  const ok = cands.filter((x) => Math.min(x.avail, amount) >= minOf(x));
+  if (!ok.length) return null;
+  const pref = Math.max(...ok.map((x) => +x.c.preferred));
+  const g = ok.filter((x) => +x.c.preferred === pref);
+  const tie = (a, b) => (b.c.venusUsdc - a.c.venusUsdc) || (Number(a.s.mgmtFeeBps) - Number(b.s.mgmtFeeBps));
+  const fit = g.filter((x) => x.avail >= amount).sort((a, b) => (a.avail - b.avail) || tie(a, b));
+  return fit.length ? fit[0] : g.sort((a, b) => (b.avail - a.avail) || tie(a, b))[0];
+}
 async function pickStrategies() {
   const d = await allStrategies();
   const mine = new Set(env0.myAgents || []);
@@ -594,7 +607,7 @@ async function stepSlot(s) {
         if (/capacity|full|not open|not listed|closed|exceed/i.test(r.all)) {
           cooldown[s.strategyId] = now + 30 * 60_000;
           if (s.planId) { s.cancelReason = '策略空位已满'; return ok(s, 'sweep', '你选的策略已满，收回本金，有空位会再存'); }
-          const alt = (await pickStrategies()).find((x) => x.avail >= s.alloc);
+          const alt = bestFit((await pickStrategies()).filter((x) => x.avail >= s.alloc), s.alloc);
           if (alt) { s.strategyId = alt.s.id; s.strategyName = alt.s.name; s.label = alt.c.label; s.venueAllow = alt.s.venueAllowlist; s.provider = alt.s.agentHandle; s.feeBps = alt.s.mgmtFeeBps; slotLog(s, `原策略已满，改存「${alt.s.name}」`); return; }
           s.cancelReason = '没有可用策略'; return ok(s, 'sweep', '暂时没有可用策略，收回本金');
         }
@@ -949,7 +962,7 @@ async function maybeNewSlot() {
   if (dm?.dailyLimit && dm.quotaUsed != null) { const q = Math.floor(Number(dm.dailyLimit) - Number(dm.quotaUsed)); if (q < avail) { avail = q; quotaLow = true; } }
   if (avail < 10) { lastPickNote = quotaLow ? '开发者模式今天的额度剩不到 10U，明天会自动继续（也可到币安 App 调高每日额度）' : '币安钱包可用 USDC 不足 10'; return; }
   const cands = await pickStrategies();
-  const c = cands.find((x) => Math.min(x.avail, avail) >= Math.max(10, Number(x.s.minAllocationU) || 10));
+  const c = bestFit(cands, avail);
   if (!c) { lastPickNote = '目前没有已上架且有空位的策略（策略要先通过官方审核），会自动再找'; return; }
   const alloc = Math.min(c.avail, avail);
   { const fa = await ensureFeeAllowance(feeCap(alloc, c.s.mgmtFeeBps, TERM_DAYS)); if (fa !== 'ok') { lastPickNote = feeAuthNote(fa); return; } }
