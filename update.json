@@ -1,10 +1,10 @@
 {
- "version": "1.0.15",
- "commit": "6b6b40bbd115efa20b199daea06d39093117d17a",
+ "version": "1.0.16",
+ "commit": "8669a8b507778eab1a8e052ff5a09219a4f9fc9d",
  "critical": true,
  "notes": {
-  "zh": "自动挑策略改成「尽量把一个策略塞满」：先存进空位刚好放得下你这一轮金额的策略，全空的策略留给资金多的人；都放不下才挑空位最大的",
-  "en": "Auto pick now fills partly-filled strategies first: it chooses the strategy whose free space just fits your round, leaving empty strategies for larger deposits; if none fits, it picks the one with the most space"
+  "zh": "「同时存入」最多 10000U：超过 1000U 会自动拆成好几单同时跑（每单最多 1000U），钱不再闲置；已有单在跑时不到 100U 的零头留到下一轮一起存；每次本金收回后休息 20 分钟再存下一单，让出空位；还在用预设 20U 时会提醒你到设置调高",
+  "en": "\"Deposit at once\" now goes up to 10000U: above 1000U it is split into several orders running together (max 1000U each), so funds no longer sit idle; while orders run, leftovers under 100U wait for the next round; after each principal return the tool rests 20 minutes before the next order to free up slots; a reminder appears if you are still on the default 20U"
  },
  "files": [
   {
@@ -14,12 +14,12 @@
   },
   {
    "path": "README.md",
-   "sha256": "c4e4e125975f0865356c522afdcd1f0d01b6001c0f54b3360a2ddb4b41440789",
-   "size": 17791
+   "sha256": "3869073fd9f5049b0987efa2da4956a12bfc7e1bbbb57d6761592c242b7df0ab",
+   "size": 18214
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "bfbe719348772dd538138caa46e2cd21159de83775406b1daa48a3db4a794fea",
+   "sha256": "35f720224aa4b0c7a84f3e8cbb3897fca914dd4e1364b400f65ac9525c3c5250",
    "size": 9006
   },
   {
@@ -54,8 +54,8 @@
   },
   {
    "path": "app/server.mjs",
-   "sha256": "ddb15aeb11b895894375609a59e91f4cceb8008feab2ecc189b8a9578f90e8ad",
-   "size": 113774
+   "sha256": "b9418d0e2d52ac420f5c1af14cae90ced320c6c2cea091ed6fd6609ede7519f7",
+   "size": 115526
   },
   {
    "path": "app/start-mac.sh",
@@ -69,8 +69,8 @@
   },
   {
    "path": "app/ui.html",
-   "sha256": "6df1350e3e15e90b7550937e3f2ed795edfc477bafa0c522deceaeae9a311eab",
-   "size": 266301
+   "sha256": "49005f8c184b60f0e72c055661381950e77b14158d075175444a5ac55793dc7e",
+   "size": 266416
   },
   {
    "path": "app/updater.mjs",
@@ -409,15 +409,15 @@
   },
   {
    "path": "使用说明.txt",
-   "sha256": "8f4b33f7a905307db2e2910b9618c6d8a5e5da859f9c7597e11d15ecdff81636",
-   "size": 11831
+   "sha256": "08082a3cafb9954c50c8ca3e10391dd1e88ff949c02af80937ada47a038aec8a",
+   "size": 11968
   },
   {
    "path": "给AI的使用说明.md",
-   "sha256": "9692a9aa7907902ce9f871abeac851c463ccf262bafc084b470ca843de5d3a61",
-   "size": 5861
+   "sha256": "91d0cb7a2b4a2464699227c328d92daa2ca4723757808e9a09230445e1035c7f",
+   "size": 6012
   }
  ],
- "publishedAt": "2026-11-30T14:37:55.938Z",
- "sig": "c+xbNpF+xNZpuy2oBHgQRdcAEE7L8Q9EJWM40Y3AeKHEDqVPH4tuwvsL8qnO+o+EjNf1zQy5n83qoWnh/xAAAA=="
+ "publishedAt": "2026-11-30T15:28:14.031Z",
+ "sig": "vWgA9O7Z2rMoDkit8Ckgw+FjaK3t5HorRa5PT4k49wi3toRnQbJ6NBHSPqr4zGNaSSN8h2blpaGnM06Oqn2+Ag=="
 }
