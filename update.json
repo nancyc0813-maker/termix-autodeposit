@@ -1,10 +1,10 @@
 {
- "version": "1.0.16",
- "commit": "8669a8b507778eab1a8e052ff5a09219a4f9fc9d",
+ "version": "1.0.17",
+ "commit": "149f6f1a4f74274d2810bcd4d3f344d292ce0d87",
  "critical": true,
  "notes": {
-  "zh": "「同时存入」最多 10000U：超过 1000U 会自动拆成好几单同时跑（每单最多 1000U），钱不再闲置；已有单在跑时不到 100U 的零头留到下一轮一起存；每次本金收回后休息 20 分钟再存下一单，让出空位；还在用预设 20U 时会提醒你到设置调高",
-  "en": "\"Deposit at once\" now goes up to 10000U: above 1000U it is split into several orders running together (max 1000U each), so funds no longer sit idle; while orders run, leftovers under 100U wait for the next round; after each principal return the tool rests 20 minutes before the next order to free up slots; a reminder appears if you are still on the default 20U"
+  "zh": "积分走势、今日入账改为显示 TermiX 官方实际积分，不再用写死的预估",
+  "en": "Points chart and Earned today now show the official TermiX points instead of a fixed estimate"
  },
  "files": [
   {
@@ -14,13 +14,13 @@
   },
   {
    "path": "README.md",
-   "sha256": "3869073fd9f5049b0987efa2da4956a12bfc7e1bbbb57d6761592c242b7df0ab",
-   "size": 18214
+   "sha256": "90f83ef766af342e073f638f20f83979f3548922f05e8d9ac4a3d451aa2a4dbc",
+   "size": 18389
   },
   {
    "path": "SHA256SUMS.txt",
-   "sha256": "35f720224aa4b0c7a84f3e8cbb3897fca914dd4e1364b400f65ac9525c3c5250",
-   "size": 9006
+   "sha256": "ed5de421a15832ceac310d72dea056832f6cac20232f0cec449ea32a4ae6e202",
+   "size": 9164
   },
   {
    "path": "Start-TermiX.vbs",
@@ -54,8 +54,8 @@
   },
   {
    "path": "app/server.mjs",
-   "sha256": "b9418d0e2d52ac420f5c1af14cae90ced320c6c2cea091ed6fd6609ede7519f7",
-   "size": 115526
+   "sha256": "c798024deece9e42344ff59e46e4c7b68d709c5ad3918e0890c9c67bfc887beb",
+   "size": 116149
   },
   {
    "path": "app/start-mac.sh",
@@ -69,8 +69,8 @@
   },
   {
    "path": "app/ui.html",
-   "sha256": "49005f8c184b60f0e72c055661381950e77b14158d075175444a5ac55793dc7e",
-   "size": 266416
+   "sha256": "3ffcc73e1d961d9c2e5c6fd9f0c5b20fd8179d3ca4fc80327b83a4f92f9b23f1",
+   "size": 269870
   },
   {
    "path": "app/updater.mjs",
@@ -409,15 +409,15 @@
   },
   {
    "path": "使用说明.txt",
-   "sha256": "08082a3cafb9954c50c8ca3e10391dd1e88ff949c02af80937ada47a038aec8a",
-   "size": 11968
+   "sha256": "6de9566a2535091310987e608d900180048e60fc62282116373e88ee6a3ed642",
+   "size": 12015
   },
   {
    "path": "给AI的使用说明.md",
-   "sha256": "91d0cb7a2b4a2464699227c328d92daa2ca4723757808e9a09230445e1035c7f",
-   "size": 6012
+   "sha256": "3562f72d7f27e1a7aaa263de6d515193345ef96b99374de147cc6878886dd26f",
+   "size": 6143
   }
  ],
- "publishedAt": "2026-11-30T15:28:14.031Z",
- "sig": "vWgA9O7Z2rMoDkit8Ckgw+FjaK3t5HorRa5PT4k49wi3toRnQbJ6NBHSPqr4zGNaSSN8h2blpaGnM06Oqn2+Ag=="
+ "publishedAt": "2026-12-01T13:43:18.538Z",
+ "sig": "RbuPSaQxCwUs5BVXL0x86o0XodWqUdD/pBq6hkuBYWOr4vVQJH9kbTszVUMniYd6pP3nAGDu85GcAJPtQ1DSDw=="
 }
