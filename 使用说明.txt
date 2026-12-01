@@ -8,7 +8,7 @@
 
 用你自己的「币安 AI 钱包（Agentic Wallet）」，自动在 TermiX（agent.family）
 的策略活动里存款：6 小时或 1 天一单，到期自动放款、自动把本金收回你的钱包，再开下一单。
-积分规则以 TermiX 官方公告为准（目前为每 1U 跑满一单 = 100 TP）。
+积分以 TermiX 官方实际入账为准（官方规则会调整，工具里的「积分走势」直接显示官方实际积分）。
 
 只从 Nancy（X：@nancy_c813）的官方 GitHub 下载本工具。别人转传的版本可能被改过。
 下载后可用 SHA256SUMS.txt 比对档案指纹（PowerShell：Get-FileHash 档名）。

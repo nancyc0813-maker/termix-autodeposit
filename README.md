@@ -10,7 +10,7 @@
 ## 一、先搞懂：为什么要做 TermiX 策略存款？
 
 - TermiX 官方积分规则里，**真正结算完成的 Agent 任务是积分的核心权重**。社交任务（关注、转发）只能拿一次性的分数。
-- 策略存款活动规则：**每 1U 跑满一单（6 小时）= 100 TP**。存 100U 跑一单就是 10,000 TP。
+- 积分以 **TermiX 官方实际入账为准**（官方规则会调整）；工具里的「积分走势」「今日入账」直接读官方实际积分，不做估算。
 - 损耗很低：每单固定成本约 0.002 BNB 的 gas，加上很少的策略手续费（例如年化 2% 的策略，1000U 跑 6 小时约 0.014 USDC）。本金跑完自动收回。
 - 手动做的话，每 6 小时都要自己下单、授权、到期收回，非常麻烦。这个工具帮你全自动完成。
 
@@ -81,7 +81,7 @@
 2. 画面会算出每单积分、每天大约积分，以及钱包需要准备多少 USDC 和 BNB（每个策略约 0.004 BNB）。
 3. 按「保存设置」→「开始自动存款」。选的每个策略会同时各跑各的；要在币安 App 确认的交易会排队，一次只跳一笔。
 
-> ⚠️ 期限越长积分越少：官方规则是每 1U 跑完「一单」= 100 TP，不论这单是 6 小时还是 1 天。想要积分最多，就选 6 小时。
+> ⚠️ 积分按完成的单数计算，不论这单是 6 小时还是 1 天。想要积分最多，就选 6 小时（实际积分以官方入账为准）。
 
 画面上的「进行中」会显示每一单的进度：存入 → 策略方接单 → 运行 6 小时 → 收回本金 → 结算积分。
 「我的积分」显示的是 TermiX 官方积分，每 5 分钟更新。
@@ -205,7 +205,7 @@ Use the language menu at the top right: 简体中文 / English / 한국어 / Ti�
 ## 4. Start
 - **Auto pick (recommended):** set the amount per round (10–1000U) and how many rounds (0 = run forever), then click **Start auto-deposit**.
 - **Pick yourself:** **+ Add strategy**, choose strategy, term (6h or 1 day) and amount for each row, **Save settings**, then **Start**.
-- Points rule: every 1U that completes one round = 100 TP, no matter whether the round is 6h or 1 day — so 6h earns the most.
+- Points follow what TermiX actually credits (rules can change). Points are per completed round regardless of 6h or 1 day — so 6h earns the most. The "Points over time" chart and "Earned today" read the official points directly; nothing is estimated.
 
 ## 5. Confirmations in the Binance App
 - **First round:** approve 1 USDC fee allowance to the official TermiX escrow **0x6A52…913C** (asked again only when the allowance runs out, about every 70 rounds). The App may label it high-risk because it's a new contract — check the address and confirm.

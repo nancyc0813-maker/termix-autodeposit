@@ -21,7 +21,7 @@ import { openApp } from './openapp.mjs';
 import { release as osRelease } from 'node:os';
 import { makeUpdater } from './updater.mjs';
 
-const VERSION = '1.0.16';
+const VERSION = '1.0.17';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -396,6 +396,9 @@ async function refreshRewards(force = false) {
   try {
     const r = await publicGet(`/api/v1/rewards/account/${OWNER.toLowerCase()}`);
     rewards = { at: Date.now(), v: { total: Number(r.totalPoints || 0), inviter: r.inviter || null, myCode: r.inviteCode || '', breakdown: (r.breakdown || []).map((x) => ({ type: x.sourceType, total: Number(x.total || 0) })) } };
+    // 积分走势：只记官方实际积分（有变化或超过 6 小时才记一笔）
+    const h = (st.ptsHist ||= []), last = h[h.length - 1], tot = rewards.v.total;
+    if (r.totalPoints != null && (!last || last.v !== tot || Date.now() - last.t > 6 * 3600e3)) { h.push({ t: Date.now(), v: tot }); if (h.length > 3000) h.splice(0, h.length - 3000); save(); }
   } catch { rewards.at = Date.now(); }
 }
 async function refreshBalances() {
@@ -813,7 +816,7 @@ async function stepSlot(s) {
       if (OK_DONE.has(o.status)) {
         s.feeFinal = o.status;
         if (!s.cancelReason && !s.shortfall) { st.stats.rounds += 1; st.stats.tpEst += Math.floor(Number(s.alloc)) * 100; }
-        return ok(s, 'done', s.cancelReason ? '手续费已结算（本轮提前结束，可能没有积分）' : `✅ 本轮完成，预估 +${Math.floor(Number(s.alloc)) * 100} TP`);
+        return ok(s, 'done', s.cancelReason ? '手续费已结算（本轮提前结束，可能没有积分）' : '✅ 本轮完成，积分以官方实际入账为准（约 10 分钟后入账）');
       }
       if (REFUND_DONE.has(o.status)) { s.feeFinal = o.status; st.stats.refunded += 1; return ok(s, 'done', '手续费已退回（本轮没有积分）'); }
       if (o.status === 'PENDING_ACCEPT') {
@@ -1137,6 +1140,7 @@ const UI = readFileSync(join(HERE, 'ui.html'), 'utf8');
 const UIV = createHash('sha256').update(UI).digest('hex').slice(0, 12); // 介面版本：引擎换版后，开着的窗口会自动重新加载
 const tokOk = (t) => { try { const a = Buffer.from(String(t || '')); const b = Buffer.from(TOKEN); return a.length === b.length && timingSafeEqual(a, b); } catch { return false; } };
 let pairing = null;
+function thinPts(h) { if (h.length <= 400) return h; const k = Math.ceil(h.length / 400), o = h.filter((_, i) => i % k === 0); if (o[o.length - 1] !== h[h.length - 1]) o.push(h[h.length - 1]); return o; }
 function publicState() {
   return {
     version: VERSION, uiv: UIV, running: st.running, ready: ready(), owner: OWNER,
@@ -1144,7 +1148,7 @@ function publicState() {
     pairing, runDone: planOn() ? (() => { const live = settings.plan.filter((r) => !deadPlanIds.has(r.id)); return live.length ? Math.min(...live.map((r) => doneRounds(r.id))) : 0; })() : doneRounds(), settings: { ...settings, tgToken: '', tgTokenSet: !!settings.tgToken },
     slots: st.slots.map((s) => ({ id: s.id, funded: !!(s.fundedOk || (s.address && !['allocate', 'register', 'fund'].includes(s.pausedFrom || s.step))), planId: s.planId || null, termDays: TD(s), step: s.step, stepCn: STEP_CN[s.step], pausedFrom: s.pausedFrom, appWait: s.appWaitUntil && Date.now() < s.appWaitUntil && (['fund', 'pay'].includes(s.step) || ['release', 'cancel', 'refund'].includes(s.appWhat)) && !['done', 'sweep'].includes(s.step) ? { until: s.appWaitUntil, what: s.appWhat || '' } : null, alloc: s.alloc, strategyName: s.strategyName, provider: s.provider, label: s.label, endsAt: s.endsAt, address: s.address, orderStatus: s.orderStatus, lastErr: s.lastErr, cancelReason: s.cancelReason, principalSwept: !!s.principalSwept, log: (s.log || []).slice(-6) })),
     history: st.history.slice(0, 30).map((s) => ({ id: s.id, alloc: s.alloc, strategyName: s.strategyName, feeFinal: s.feeFinal, ok: OK_DONE.has(s.feeFinal) && !s.cancelReason && !s.shortfall, cancelReason: s.shortfall ? '本金短少，未放款' : s.cancelReason, endsAt: s.endsAt, createdAt: s.createdAt })),
-    update: updater.status(), stats: st.stats, rewards: rewards.v, defaultInvite: DEFAULT_INVITE, logs: logs.slice(-80), seed: seedSafe(), backupDir: BACKUP2, note: publicNote(),
+    update: updater.status(), stats: st.stats, rewards: rewards.v, ptsHist: thinPts(st.ptsHist || []), defaultInvite: DEFAULT_INVITE, logs: logs.slice(-80), seed: seedSafe(), backupDir: BACKUP2, note: publicNote(),
   };
 }
 async function body(rq) { let d = ''; for await (const c of rq) { d += c; if (d.length > 1e5) throw new Error('too big'); } return d ? JSON.parse(d) : {}; }
