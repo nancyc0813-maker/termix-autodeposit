@@ -1,3 +1,8 @@
+> ## ⛔ 暂停下载与使用（2026-12-06）
+> TermiX 生态今天出现批量盗币事件，原因还在等官方确认。**请先不要下载、安装或更新本工具，也不要更新 TermiX 技能。** 已经在用的朋友请先在工具里按「停止」，已在跑的单到期会照常收回本金。任何人私信叫你转钱到新钱包、提供私钥或助记词，一律不要理。官方修复后会在这里通知恢复。
+>
+> **Paused (2026-12-06):** A mass theft is affecting TermiX users. Do not download, install or update this tool or the TermiX skill until further notice. Existing users: press Stop. Never send funds to a "new wallet" someone DMs you.
+
 # TermiX AutoDeposit 使用教程
 
 **English guide: [scroll down ↓](#english-guide)**
