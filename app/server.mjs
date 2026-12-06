@@ -18,10 +18,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { openApp } from './openapp.mjs';
-import { release as osRelease } from 'node:os';
+import { release as osRelease, homedir } from 'node:os';
 import { makeUpdater } from './updater.mjs';
+import { runGuard, suspiciousTransfers } from './guard.mjs';
 
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const REPORT_URL = 'https://autodeposit-report.nightshift-hood.workers.dev/report'; // 作者的错误反馈收件箱（只收使用者按下「反馈问题」发送的内容）
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -71,6 +72,8 @@ const PREFERRED_PROVIDERS = ['cmwxfbukv3j6ypf1kq4be8b0p', 'cmvte1vif9zr4yb01xtve
 
 // ── 档案 ────────────────────────────────────────────────────────────────────
 const F = { state: join(DATA, 'state.json'), settings: join(DATA, 'settings.json'), log: join(DATA, 'log.txt') };
+const NETGUARD = join(HERE, 'netguard.mjs');
+const GUARD_NET = join(DATA, 'guard-net.jsonl');
 const readJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
 const writeJson = (f, o) => { writeFileSync(f + '.tmp', JSON.stringify(o, null, 1)); renameSync(f + '.tmp', f); };
 const DEFAULT_SETTINGS = { maxPerRoundU: 20, maxRounds: 0, approveUsdc: 1, tgToken: '', tgChatId: '', plan: [], autoUpdate: true }; // plan 空 = 自动挑选；否则 [{ id, strategyId, termDays, amount }]
@@ -140,7 +143,7 @@ let ownerVerified = false; // 本次启动后是否已从钱包本身确认过�
 let otherInstance = ''; // 同一个币安钱包已有另一份工具在运行（路径），本份完全不动钱
 function cleanEnv() {
   const e = { ...process.env };
-  for (const k of Object.keys(e)) if (/^(WALLET_KEY|A2A_|AACP_|TERMIX_|OPENAI|OPENROUTER|ANCHOR_|BAW_|BINANCE_BAW_DIR$)/i.test(k)) delete e[k];
+  for (const k of Object.keys(e)) if (/^(WALLET_KEY|A2A_|AACP_|TERMIX_|OPENAI|OPENROUTER|ANCHOR_|BAW_|BINANCE_BAW_DIR$|NODE_OPTIONS$)/i.test(k)) delete e[k];
   return e;
 }
 const env = (extra = {}) => ({
@@ -173,7 +176,9 @@ function lastJson(s) {
 }
 function run(script, args, { timeoutMs = 300_000, extraEnv = {} } = {}) {
   return new Promise((res) => {
-    const child = spawn(process.execPath, [join(SK, script), ...args], { cwd: DATA, env: env(extraEnv), windowsHide: true });
+    // 安全监测：技能脚本先载入连线白名单（netguard），连到非白名单网址会被拦下并记录
+    const pre = existsSync(NETGUARD) ? ['--import', pathToFileURL(NETGUARD).href] : [];
+    const child = spawn(process.execPath, [...pre, join(SK, script), ...args], { cwd: DATA, env: env({ ...extraEnv, ANCHOR_GUARD_NET_LOG: GUARD_NET }), windowsHide: true });
     let out = '', err = '', killed = false;
     const t = setTimeout(() => { killed = true; killTree(child); }, timeoutMs);
     child.stdout.on('data', (d) => { out += d; });
@@ -874,10 +879,89 @@ async function revoke(s) {
 // ── 主循环 ──────────────────────────────────────────────────────────────────
 let busy = false, lastNewSlot = 0, exiting = false, apiBusy = 0;
 const PRE = ['allocate', 'register', 'fund', 'create', 'deliver', 'checkout', 'pay'];
+// ── 安全监测（2026-12-06）：恶意代码扫描、连线白名单、钱包异常转出 ─────────────
+// 发现问题 → 停止开新单（进行中的单照常收回）+ 通知 + 页面红色警告；用户按「我已确认，解除警报」才可再开始。
+const GUARD_BL_URL = 'https://raw.githubusercontent.com/nancyc0813-maker/termix-autodeposit/main/guard-blocklist.json';
+const guardInfo = { lastScan: 0, scanning: false, warn: [], external: 0, lastWallet: 0, walletErr: '' };
+let guardNetPos = 0;
+const gKey = (x) => `${x.reason}|${x.file || ''}|${x.fp || ''}|${x.tx || ''}|${x.host || ''}`;
+function raiseGuard(items, source) {
+  const acked = new Set(st.guardAckedKeys || []);
+  items = items.filter((x) => !acked.has(gKey(x))); // 用户已确认过的同一项（同一文件内容／同一笔交易）不再重报
+  if (!items.length) return;
+  const prev = st.guard && !st.guard.acked ? st.guard.items : [];
+  const fresh = items.filter((x) => !prev.some((p) => gKey(p) === gKey(x)));
+  if (!fresh.length) return;
+  st.guard = { at: Date.now(), source, acked: false, items: [...prev, ...fresh].slice(-20) };
+  st.running = false; save();
+  log(`🛡 安全监测警报（${source}）：${fresh.map((x) => x.reason + (x.file ? ' ' + x.file : '')).join('；')}`, 'error');
+  if (Date.now() - (st.guardNotifiedAt || 0) < 10 * 60_000) return; // 10 分钟内最多通知一次，避免洗版（页面上随时看得到全部）
+  st.guardNotifiedAt = Date.now(); save();
+  notify(`🛡 安全监测发现异常，已停止开新单（进行中的单会照常收回）：${fresh[0].reason}${fresh.length > 1 ? ` 等 ${fresh.length} 项` : ''}。请打开工具查看，确认安全前不要再存款。`, { always: true, tag: 'guard-' + source });
+}
+async function guardScan() {
+  if (guardInfo.scanning) return; guardInfo.scanning = true;
+  try {
+    let bl = {};
+    try { const r = await fetch(GUARD_BL_URL + '?t=' + Date.now(), { signal: AbortSignal.timeout(15_000), headers: { 'cache-control': 'no-cache' } }); if (r.ok) { const j = await r.json(); bl = { versions: (j.versions || []).filter((v) => typeof v === 'string').slice(0, 200), files: (j.files || []).filter((v) => typeof v === 'string' && !/[\\/]/.test(v)).slice(0, 200) }; } } catch { /* 读不到就用内置黑名单 */ }
+    await new Promise((r) => setImmediate(r));
+    const res = runGuard({ root: ROOT, home: homedir(), blocklist: bl });
+    guardInfo.lastScan = Date.now(); guardInfo.warn = res.warn.slice(0, 10); guardInfo.external = res.external.length;
+    for (const w of res.warn) if (!(st.guardWarned || []).includes(w.file + '|' + w.fp)) { st.guardWarned = [...(st.guardWarned || []), w.file + '|' + w.fp].slice(-50); save(); log(`🛡 提醒：${w.reason}（${w.file}:${w.line || ''}）`, 'warn'); notify(`🛡 安全提醒：${w.reason}。位置：${w.file}。如果你没装过这个，建议检查电脑。`, { tag: 'guardwarn' }); }
+    raiseGuard(res.stop.map((x) => ({ reason: x.reason, file: x.file ? String(x.file).replace(homedir(), '~') : '', line: x.line || 0, snippet: x.snippet || '', fp: x.fp || '' })), '恶意代码扫描');
+  } catch (e) { log('安全扫描出错：' + e.message, 'warn'); } finally { guardInfo.scanning = false; }
+}
+function guardNetCheck() {
+  try {
+    const buf = readFileSync(GUARD_NET); if (buf.length <= guardNetPos) return;
+    const lines = buf.subarray(guardNetPos).toString('utf8').split('\n').filter(Boolean); guardNetPos = buf.length;
+    const items = [];
+    for (const l of lines) { try { const j = JSON.parse(l); items.push({ reason: `技能程序想连到非白名单网址（已拦下）：${String(j.host).slice(0, 80)}`, file: String(j.script || '').slice(0, 60), host: String(j.host).slice(0, 80) }); } catch { /* ignore */ } }
+    raiseGuard(items, '连线白名单');
+  } catch { /* 还没有记录 */ }
+}
+try { guardNetPos = statSync(GUARD_NET).size; } catch { /* 没有记录 */ } // 启动时旧记录不重报
+const TRANSFER = parseAbi(['event Transfer(address indexed from, address indexed to, uint256 value)'])[0];
+let walletBusy = false;
+async function guardWalletCheck() {
+  if (!OWNER || walletBusy) return; walletBusy = true;
+  try {
+    const owner = OWNER.toLowerCase();
+    const watched = [...new Set([OWNER, ...(st.wallets || []).map((w) => w.address)].filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a)).map((a) => a.toLowerCase()))]; // 用小写传给 getLogs（大小写校验码在不同版本 viem 间不一致）
+    const head = await pc.getBlockNumber();
+    // 从上次看到的地方接着看；工具关着的期间也补看（最多往回约 12 小时，每次最多补 5 万个区块，下次接着补）
+    let from = BigInt(st.guardBlock || 0); if (!from || head - from > 100_000n) from = from ? head - 100_000n : head; // 第一次启动从现在开始看，不报装工具前的旧交易
+    if (from > head) return;
+    const to = from + 50_000n < head ? from + 50_000n : head;
+    const allowed = [A.VUSDC, A.ESCROW, A.COMPTROLLER, A.VBTC, ...st.slots.flatMap((s) => s.venueAllow || [])];
+    const out = [];
+    for (const [token, dec, name] of [[A.USDC, 18, 'USDC'], [A.VUSDC, 8, 'vUSDC（Venus 存款凭证）']]) {
+      for (let b = from; b <= to; b += 5000n) {
+        const e = b + 4999n < to ? b + 4999n : to;
+        for (let i = 0; i < watched.length; i += 40) {
+          let L;
+          try { L = await pc.getLogs({ address: token, event: TRANSFER, args: { from: watched.slice(i, i + 40) }, fromBlock: b, toBlock: e }); }
+          catch { L = []; for (let c = b; c <= e; c += 1000n) L.push(...await pc.getLogs({ address: token, event: TRANSFER, args: { from: watched.slice(i, i + 40) }, fromBlock: c, toBlock: c + 999n < e ? c + 999n : e })); } // 节点限制范围时改成每 1000 个区块查一次
+          for (const l of L) out.push({ from: l.args.from, to: l.args.to, amount: Number(formatUnits(l.args.value, dec)), tx: l.transactionHash, name });
+        }
+      }
+    }
+    st.guardBlock = String(to + 1n); guardInfo.lastWallet = Date.now(); guardInfo.walletErr = '';
+    const bad = suspiciousTransfers(out, { watched, allowed });
+    raiseGuard(bad.map((t) => {
+      const mine = String(t.from).toLowerCase() === owner;
+      return { reason: `${mine ? '你的币安钱包' : '任务钱包'} ${t.from.slice(0, 6)}…${t.from.slice(-4)} 有 ${t.amount.toFixed(2)} ${t.name} 转到不认识的地址 ${t.to.slice(0, 6)}…${t.to.slice(-4)}${mine ? '（如果是你自己转的，按「我已确认安全」即可）' : ''}`, tx: t.tx, file: '' };
+    }), '钱包监测');
+    save();
+  } catch (e) { guardInfo.walletErr = String(e.message || e).slice(0, 120); } finally { walletBusy = false; }
+}
+
 async function tick() {
   if (busy || exiting) return; busy = true;
   try {
     reloadSettings();
+    guardNetCheck();
+    if (st.guard && !st.guard.acked && st.running) { st.running = false; save(); }
     await refreshEnv();
     await refreshBalances();
     if (OWNER && ownerKnown()) walletLock();
@@ -889,6 +973,14 @@ async function tick() {
         // 另一份工具在操作这个钱包：准备阶段的单不再继续（避免两份各转一次本金），已转入的直接收回
         if (!s.address) { s.step = 'done'; s.principalSwept = true; s.cancelReason = '另一份工具在运行，已取消'; } else { s.cancelReason = '另一份工具在运行，已取消并收回'; s.force = true; await revoke(s); s.step = 'sweep'; }
         save(); continue;
+      }
+      if (st.guard && !st.guard.acked && (['allocate', 'register', 'fund', 'create', 'deliver', 'checkout'].includes(s.step) || (s.step === 'pay' && !s.orderSentAt && !s.payBlock))) {
+        // 安全监测警报：还没付手续费的单不再继续（不再把钱送进任务钱包、不再付款），已转入的直接收回；已付款或已开始运行的单照常跑完收回
+        const appFund = s.appWhat === 'fund' && s.appWaitUntil && Date.now() < s.appWaitUntil;
+        if (!s.address) { s.step = 'done'; s.principalSwept = true; s.cancelReason = '安全监测警报，已取消'; } else { s.cancelReason = '安全监测警报，已取消并收回'; s.force = true; await revoke(s).catch(() => {}); s.step = 'sweep'; s.nextTryAt = 0; }
+        slotLog(s, s.cancelReason); save();
+        if (appFund) await notify('安全监测警报：币安 App 里待确认的「转入本金」请按拒绝，不要确认', { always: true, tag: 'guard-appfund' });
+        continue;
       }
       // 收回/结算在停止时也继续（保护资金）；收回本金只要知道你的钱包地址即可，不需要登入
       if (ownerConflict) break;
@@ -1144,6 +1236,7 @@ function thinPts(h) { if (h.length <= 400) return h; const k = Math.ceil(h.lengt
 function publicState() {
   return {
     version: VERSION, uiv: UIV, running: st.running, ready: ready(), owner: OWNER,
+    guard: { alert: st.guard && !st.guard.acked ? st.guard : null, lastScan: guardInfo.lastScan, lastWallet: guardInfo.lastWallet, walletErr: guardInfo.walletErr, warn: guardInfo.warn, external: guardInfo.external },
     env: { checked: !!env0.checked && (!st.setupDone || Date.now() - BOOT_AT > 90_000), baw: env0.baw, wallet: env0.wallet, devMode: env0.devMode, login: env0.login, terms: env0.terms ? { status: env0.terms.status, version: env0.terms.termsVersion, url: env0.terms.termsUrl, notice: (Array.isArray(env0.terms.notice) ? env0.terms.notice : [env0.terms.notice].filter(Boolean)).map((x) => typeof x === 'string' ? x : [x?.title, x?.body || x?.text].filter(Boolean).join('\n')).join('\n\n').slice(0, 8000) } : null, agent: !!env0.agentId, heldAgent: env0.heldAgent || '', balances: env0.balances },
     pairing, runDone: planOn() ? (() => { const live = settings.plan.filter((r) => !deadPlanIds.has(r.id)); return live.length ? Math.min(...live.map((r) => doneRounds(r.id))) : 0; })() : doneRounds(), settings: { ...settings, tgToken: '', tgTokenSet: !!settings.tgToken },
     slots: st.slots.map((s) => ({ id: s.id, funded: !!(s.fundedOk || (s.address && !['allocate', 'register', 'fund'].includes(s.pausedFrom || s.step))), planId: s.planId || null, termDays: TD(s), step: s.step, stepCn: STEP_CN[s.step], pausedFrom: s.pausedFrom, appWait: s.appWaitUntil && Date.now() < s.appWaitUntil && (['fund', 'pay'].includes(s.step) || ['release', 'cancel', 'refund'].includes(s.appWhat)) && !['done', 'sweep'].includes(s.step) ? { until: s.appWaitUntil, what: s.appWhat || '' } : null, alloc: s.alloc, strategyName: s.strategyName, provider: s.provider, label: s.label, endsAt: s.endsAt, address: s.address, orderStatus: s.orderStatus, lastErr: s.lastErr, cancelReason: s.cancelReason, principalSwept: !!s.principalSwept, log: (s.log || []).slice(-6) })),
@@ -1170,7 +1263,9 @@ const server = http.createServer(async (rq, rs) => {
     if (txPath) apiBusy++;
     try {
     switch (url.pathname) {
-      case '/api/start': if (otherInstance) return send(400, { error: '这个币安钱包已经由另一份工具在运行，这份不能开始' }); if (!ready()) return send(400, { error: '还没完成设置' }); st.running = true; st.noAccept = 0; st.abortStreak = 0; st.runStartedAt = Date.now(); feeAuth = { state: '', at: 0 }; lastPickNote = ''; save(); log('▶ 开始自动存款'); tick(); return send(200, { ok: true });
+      case '/api/start': if (st.guard && !st.guard.acked) return send(400, { error: '安全监测警报还没解除，请先看页面上方的红色警告' }); if (otherInstance) return send(400, { error: '这个币安钱包已经由另一份工具在运行，这份不能开始' }); if (!ready()) return send(400, { error: '还没完成设置' }); st.running = true; st.noAccept = 0; st.abortStreak = 0; st.runStartedAt = Date.now(); feeAuth = { state: '', at: 0 }; lastPickNote = ''; save(); log('▶ 开始自动存款'); tick(); return send(200, { ok: true });
+      case '/api/guard/ack': if (!st.guard) return send(200, { ok: true }); st.guardAckedKeys = [...(st.guardAckedKeys || []), ...st.guard.items.map(gKey)].slice(-500); st.guard.acked = true; st.guard.ackedAt = Date.now(); st.guardNotifiedAt = 0; save(); log('🛡 使用者确认安全，解除安全监测警报'); return send(200, { ok: true });
+      case '/api/guard/scan': guardScan().then(guardWalletCheck).catch(() => {}); return send(200, { ok: true });
       case '/api/stop': st.running = false; save(); log('⏸ 停止开新单（进行中的单会跑完并自动收回）'); return send(200, { ok: true });
       case '/api/logs': { // 给用户和用户自己的 AI 排查问题用（只在本机读取，不会上传）
         const n = Math.max(1, Math.min(1000, Math.floor(Number(b.n) || 200))), onlyErr = !!b.errors;
@@ -1267,7 +1362,8 @@ const server = http.createServer(async (rq, rs) => {
       case '/api/connect': {
         if (pairing?.running) return send(200, { ok: true });
         pairing = { running: true, out: '' };
-        const child = spawn(process.execPath, [join(SK, 'aacp-wallet.mjs'), 'connect'], { cwd: DATA, env: env(), windowsHide: true });
+        const pre = existsSync(NETGUARD) ? ['--import', pathToFileURL(NETGUARD).href] : [];
+        const child = spawn(process.execPath, [...pre, join(SK, 'aacp-wallet.mjs'), 'connect'], { cwd: DATA, env: env({ ANCHOR_GUARD_NET_LOG: GUARD_NET }), windowsHide: true });
         const on = (d) => { pairing.out = scrub((pairing.out + d).slice(-3000)); };
         child.stdout.on('data', on); child.stderr.on('data', on);
         const kill = setTimeout(() => { try { child.kill(); } catch { /* ignore */ } }, 10 * 60_000); // 10 分钟没配对完就结束，可以再按一次
@@ -1327,6 +1423,9 @@ async function updateCheck() {
   return u;
 }
 setTimeout(() => updateCheck().catch(() => {}), 20_000).unref();
+setTimeout(() => guardScan().catch(() => {}), 8_000).unref();
+setInterval(() => guardScan().catch(() => {}), 10 * 60_000).unref(); // 安全扫描：每 10 分钟
+setInterval(() => guardWalletCheck().catch(() => {}), 30_000).unref(); // 钱包监测：每 30 秒
 setInterval(() => updateCheck().catch(() => {}), 5 * 60_000).unref(); // 每 5 分钟看一次官方 GitHub（只读一个约 10KB 的小档案）；必要更新会自动安装
 function exitWhenIdle(code, why) {
   log(`${why}（等目前步骤完成）`);

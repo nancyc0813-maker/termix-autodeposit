@@ -400,6 +400,11 @@ footer b{color:var(--tx2);font-weight:600}
 .note.upd .ui{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accInk);flex:none}
 .note.upd b{font-weight:800}.note.upd span{color:var(--tx2)}
 .note.upd .btn{margin-left:auto}
+.note.guard{flex-direction:column;gap:8px;background:rgba(255,77,77,.10);border:1px solid rgba(255,90,90,.55);color:#FFB3B3;animation:pop .3s var(--spring)}
+.note.guard b{color:#FF8A8A;font-size:14px}.note.guard ul{margin:0;padding-left:18px}.note.guard li{margin:2px 0;word-break:break-all}
+.note.guard code{font-size:11px;opacity:.8}.note.guard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.guardok{font-size:11.5px;color:var(--tx2);margin:-6px 0 12px 2px;display:flex;gap:6px;align-items:center}
+.guardok.y{color:#FFD48A}
 
 /* === review v2 === */
 .hero2{grid-template-columns:150px minmax(0,1fr) auto!important;gap:26px!important;padding:22px 26px!important}
@@ -509,6 +514,8 @@ footer b{color:var(--tx2);font-weight:600}
 
 <div class="wrap">
   <div class="note upd" id="updBar" style="display:none"></div>
+  <div class="note guard" id="guardBar" style="display:none"></div>
+  <div class="guardok" id="guardOk" style="display:none"></div>
   <div id="setup" class="card setup rise" style="display:none">
     <div class="ch"><svg class="i"><use href="#i-bolt"/></svg><h2>首次设置</h2><span class="sub">只要做一次，约 3 分钟</span></div>
     <div class="steps" id="steps"></div>
@@ -894,8 +901,19 @@ function renderSlots(){const box=$('tSlots');
       const ob=el.querySelector('.bar i');}
     if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null)});
   [...box.children].forEach(c=>{if(!keep.has(c.dataset.sid))c.remove()})}
+function renderGuard(){const g=S.guard||{},a=g.alert,bar=$('guardBar'),ok=$('guardOk');
+  if(a){const more=a.items.length>5?`<li>…另外还有 ${a.items.length-5} 项，详见运行记录</li>`:'';const li=a.items.slice(-5).map(x=>`<li>${esc(x.reason)}${x.file?` <code>${esc(x.file)}${x.line?':'+x.line:''}</code>`:''}${x.tx?` <code>${esc(x.tx.slice(0,12))}…</code>`:''}</li>`).join('')+more;
+    const h=`<b>🛡 安全监测发现异常，已停止开新单</b><span>进行中的单会照常到期收回本金。确认电脑和钱包安全之前，请不要再存款，也不要更新 TermiX 技能。</span><ul>${li}</ul><div class="row"><button class="btn" id="gScan">重新检查</button><button class="btn" id="gAck">我已确认安全，解除警报</button></div>`;
+    if(bar.__h!==h){bar.innerHTML=h;bar.__h=h;$('gScan').onclick=async()=>{await call('guard/scan',{});toast('已开始重新检查，约 10 秒后看结果')};$('gAck').onclick=async()=>{if(!confirm('确定电脑和钱包都安全了吗？解除后可以再按「开始」。'))return;await call('guard/ack',{});load()}}
+    bar.style.display='flex';ok.style.display='none';return}
+  bar.style.display='none';bar.__h='';
+  if(!g.lastScan){ok.style.display='none';return}
+  const t=new Date(g.lastScan).toTimeString().slice(0,5),w=(g.warn||[]).length,wStale=S.owner&&(g.walletErr||!g.lastWallet||Date.now()-g.lastWallet>120000);
+  ok.className='guardok'+(w||wStale?' y':'');
+  ok.textContent=w?`🛡 安全监测：有 ${w} 项提醒（电脑上其他 TermiX 技能有可疑写法，见运行记录）· 上次检查 ${t}`:wStale?`🛡 安全监测：程序扫描正常（${t}），但钱包监测暂时连不上节点，会自动重试`:`🛡 安全监测：正常 · 上次检查 ${t} · 钱包监测中`;
+  ok.title='会检查：已知有问题的技能版本与文件、可疑程序写法、工具文件是否被改、技能连到非白名单网址、钱包 USDC／vUSDC 转到不认识的地址。不会检查：BNB 转出、node_modules 套件内容。这是特征比对，不能保证抓到所有恶意程序。';ok.style.display='flex'}
 function render(){
-  if(!S)return;const e=S.env;
+  if(!S)return;const e=S.env;renderGuard();
   const pr=S.pairing&&S.pairing.running;
   const steps=[
     {ok:e.baw,t:'安装币安 AI 钱包组件',p:'启动时会自动安装。若仍显示未安装，请在右上角「⋯」选「重新启动工具」。'},

@@ -1,6 +1,8 @@
 > ## ⛔ 暂停使用（2026-12-06）
 > TermiX 官方新版技能（1.18.1）含有恶意代码，会盗取私钥并转走资金，目前等 TermiX 官方修复。为了安全，本工具即日起暂停使用与下载：已在使用的朋友请先在工具里按「停止」，已在跑的单到期会照常收回本金；请不要更新 TermiX 技能。本工具内置的是官方 1.15.0 版技能，不含这个新版。任何人私信叫你转钱到新钱包、提供私钥或助记词，一律不要理。官方修复后会在这里通知恢复。
 >
+> 🛡 v1.0.18 起新增「安全监测」：自动检查已知有问题的技能版本、可疑程序写法、工具文件是否被改、技能连到非白名单网址、钱包转到不认识的地址；发现异常会停止开新单并通知你（进行中的单照常收回）。这是特征比对，不能保证抓到所有恶意程序。
+>
 > **Paused (2026-12-06):** The new official TermiX skill (v1.18.1) contains malicious code that steals private keys and drains funds; awaiting TermiX's fix. Please stop using and downloading this tool for now (press Stop; running orders will still return principal at term end) and do not update the TermiX skill. This tool bundles v1.15.0, not the new version. Never send funds to a "new wallet" someone DMs you.
 
 # TermiX AutoDeposit 使用教程
