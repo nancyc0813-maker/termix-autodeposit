@@ -1,7 +1,7 @@
 > ## ⛔ 暂停使用（2026-12-06）
-> 有用户回报 TermiX 官方新版技能（1.18.1）含有恶意代码，会盗取私钥并转走资金，目前等 TermiX 官方确认与修复。为了安全，本工具即日起暂停使用与下载：已在使用的朋友请先在工具里按「停止」，已在跑的单到期会照常收回本金；请不要更新 TermiX 技能。本工具内置的是官方 1.15.0 版技能，不含这个新版。任何人私信叫你转钱到新钱包、提供私钥或助记词，一律不要理。官方修复后会在这里通知恢复。
+> TermiX 官方新版技能（1.18.1）含有恶意代码，会盗取私钥并转走资金，目前等 TermiX 官方修复。为了安全，本工具即日起暂停使用与下载：已在使用的朋友请先在工具里按「停止」，已在跑的单到期会照常收回本金；请不要更新 TermiX 技能。本工具内置的是官方 1.15.0 版技能，不含这个新版。任何人私信叫你转钱到新钱包、提供私钥或助记词，一律不要理。官方修复后会在这里通知恢复。
 >
-> **Paused (2026-12-06):** Users report that the new official TermiX skill (v1.18.1) contains malicious code that steals private keys and drains funds; awaiting TermiX's confirmation and fix. Please stop using and downloading this tool for now (press Stop; running orders will still return principal at term end) and do not update the TermiX skill. This tool bundles v1.15.0, not the new version. Never send funds to a "new wallet" someone DMs you.
+> **Paused (2026-12-06):** The new official TermiX skill (v1.18.1) contains malicious code that steals private keys and drains funds; awaiting TermiX's fix. Please stop using and downloading this tool for now (press Stop; running orders will still return principal at term end) and do not update the TermiX skill. This tool bundles v1.15.0, not the new version. Never send funds to a "new wallet" someone DMs you.
 
 # TermiX AutoDeposit 使用教程
 
